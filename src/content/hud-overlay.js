@@ -22,7 +22,8 @@ const COGNISHIELD_ICONS = {
   radar: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/><path d="m21.17 8-7.35 4"/><circle cx="12" cy="12" r="2"/></svg>`,
   book: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
   check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`,
-  play: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`
+  play: `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+  calm: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`
 };
 
 class HUDOverlayController {
@@ -90,6 +91,7 @@ class HUDOverlayController {
                   <span class="agency-ring-icon">${COGNISHIELD_ICONS.brain}</span>
                   <span class="agency-score-num" id="cognishield-agency-val">74%</span>
                 </div>
+                <button class="cognishield-header-btn" id="cognishield-calm-btn" title="Calm Mode: De-sensationalize page (strip outrage framing)">${COGNISHIELD_ICONS.calm}</button>
                 <button class="cognishield-header-btn" id="cognishield-theme-btn" title="Toggle Light / Dark Theme">${this.currentTheme === 'dark' ? COGNISHIELD_ICONS.moon : COGNISHIELD_ICONS.sun}</button>
                 <button class="cognishield-header-btn" id="cognishield-dash-btn" title="Open Cognitive Health Dashboard">${COGNISHIELD_ICONS.chart}</button>
                 <button class="cognishield-header-btn" id="cognishield-expand-btn" title="Toggle Focus Mode (Expand / Compact)">${COGNISHIELD_ICONS.expand}</button>
@@ -190,6 +192,38 @@ class HUDOverlayController {
         }
       });
     }
+
+    // Calm Mode ("De-sensationalize Page") Toggle Handler
+    const calmBtn = document.getElementById("cognishield-calm-btn");
+    const syncCalmBtn = (enabled, count) => {
+      if (!calmBtn) return;
+      calmBtn.classList.toggle("active", Boolean(enabled));
+      calmBtn.setAttribute("aria-pressed", enabled ? "true" : "false");
+      calmBtn.title = enabled
+        ? "Calm Mode ON: Click to restore original framing"
+        : "Calm Mode: De-sensationalize page (strip outrage framing)";
+      const statusText = document.getElementById("cognishield-status-text");
+      if (statusText) {
+        statusText.textContent = enabled
+          ? `Calm Mode ON · ${count || 0} trigger${count === 1 ? "" : "s"} neutralized`
+          : "100% On-Device · Private";
+      }
+    };
+
+    if (calmBtn) {
+      calmBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (window.CogniShieldHighlighter && typeof window.CogniShieldHighlighter.toggleCalmMode === "function") {
+          window.CogniShieldHighlighter.toggleCalmMode();
+        }
+      });
+    }
+
+    document.addEventListener("cognishield:calmModeChanged", (e) => {
+      if (e && e.detail) {
+        syncCalmBtn(e.detail.enabled, e.detail.count);
+      }
+    });
 
     // Theme Toggle Handler
     const themeBtn = document.getElementById("cognishield-theme-btn");

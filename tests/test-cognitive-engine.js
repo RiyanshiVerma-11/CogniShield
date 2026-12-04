@@ -11,6 +11,7 @@ const { TrilingualRegexEngine } = require("../src/shared/regex-trilingual.js");
 const { CognitiveEngine } = require("../src/shared/cognitive-engine.js");
 const { OfflineCacheManager } = require("../src/shared/offline-cache.js");
 const { LocalStorageManager } = require("../src/shared/local-storage.js");
+const { HeatmapHighlighter } = require("../src/content/heatmap-highlighter.js");
 
 async function runTests() {
   console.log("=============================================================");
@@ -167,6 +168,13 @@ async function runTests() {
   assert(updatedPilot.pausesStarted >= 1 && updatedPilot.pausesCompleted >= 1, "Pilot Stats: Accurately records intervention metrics");
   const pilotExport = await storage.exportPilotStats();
   assert(pilotExport.includes("[PILOT_N]") && pilotExport.includes("[PARTNER_NAME]") && pilotExport.includes("[FORWARDS_PAUSED]"), "Pilot Stats Export: Retains un-invented pilot placeholders");
+
+  // 14. Click-to-Inspect & Calm Mode Neutral Rewrites
+  const highlighter = new HeatmapHighlighter();
+  const urgencyInsight = highlighter.getCategoryInsight("urgency_panic");
+  assert(urgencyInsight.label === "Urgency & Panic Trigger" && urgencyInsight.system1Reason.includes("System 1"), "Calm Mode: Provides System 1 explanation for urgency_panic");
+  assert(highlighter.getNeutralRewrite("Scandalous", "outrage_anger") === "Controversial", "Calm Mode: Neutralizes outrage term while preserving capitalization");
+  assert(highlighter.getNeutralRewrite("human extinction", "urgency_panic") === "long-term existential risk", "Calm Mode: Neutralizes panic phrase to fact-only phrasing");
 
   console.log("\n=============================================================");
   console.log(`RESULTS: ${passed}/${total} TESTS PASSED (${passed === total ? "ALL PASSING" : "FAILURES DETECTED"})`);

@@ -6,10 +6,23 @@
 /* Manipulation Mark Highlights */
 mark.cognishield-mark {
   border-radius: 3px;
-  padding: 1px 3px;
+  padding: 1px 4px;
   font-weight: 600;
-  cursor: help;
-  transition: background-color 0.2s ease;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.15s ease, color 0.2s ease;
+}
+
+mark.cognishield-mark:hover,
+mark.cognishield-mark:focus-visible {
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.45);
+  outline: none;
+}
+
+mark.cognishield-mark.cognishield-calm-rewritten {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+  color: #047857 !important;
+  border-bottom: 2px dashed #10B981 !important;
+  font-weight: 500;
 }
 
 mark.cognishield-cat-outrage_anger {
@@ -483,6 +496,12 @@ mark.cognishield-cat-urgency_panic {
   color: #FFFFFF;
 }
 
+.cognishield-header-btn.active {
+  background: #059669;
+  border-color: #059669;
+  color: #FFFFFF;
+}
+
 .cognishield-modal-card.theme-dark .cognishield-header-btn {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -492,6 +511,12 @@ mark.cognishield-cat-urgency_panic {
 .cognishield-modal-card.theme-dark .cognishield-header-btn:hover {
   background: #38BDF8;
   border-color: #38BDF8;
+  color: #0F172A;
+}
+
+.cognishield-modal-card.theme-dark .cognishield-header-btn.active {
+  background: #10B981;
+  border-color: #10B981;
   color: #0F172A;
 }
 
@@ -2519,5 +2544,229 @@ ytd-watch-flexy .cognishield-floating-trigger,
 
 .cognishield-btn-revert:hover {
   background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+}
+
+/* Interactive Click-to-Inspect Highlight Popover */
+.cognishield-mark-popover {
+  position: absolute !important;
+  z-index: 2147483647 !important;
+  width: 340px !important;
+  max-width: calc(100vw - 24px) !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1px solid #CBD5E1 !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+}
+
+.cognishield-mark-popover.theme-dark {
+  background: #0F172A !important;
+  color: #F8FAFC !important;
+  border-color: #334155 !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
+}
+
+.cognishield-mark-popover .cs-pop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cognishield-mark-popover .cs-pop-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.cognishield-mark-popover .cs-pop-cat-outrage_anger {
+  background: rgba(239, 68, 68, 0.14);
+  color: #DC2626;
+}
+.cognishield-mark-popover.theme-dark .cs-pop-cat-outrage_anger {
+  color: #FCA5A5;
+}
+
+.cognishield-mark-popover .cs-pop-cat-false_certainty {
+  background: rgba(245, 158, 11, 0.16);
+  color: #B45309;
+}
+.cognishield-mark-popover.theme-dark .cs-pop-cat-false_certainty {
+  color: #FCD34D;
+}
+
+.cognishield-mark-popover .cs-pop-cat-tribal_polarization {
+  background: rgba(168, 85, 247, 0.14);
+  color: #7E22CE;
+}
+.cognishield-mark-popover.theme-dark .cs-pop-cat-tribal_polarization {
+  color: #D8B4FE;
+}
+
+.cognishield-mark-popover .cs-pop-cat-urgency_panic {
+  background: rgba(249, 115, 22, 0.15);
+  color: #C2410C;
+}
+.cognishield-mark-popover.theme-dark .cs-pop-cat-urgency_panic {
+  color: #FDBA74;
+}
+
+.cognishield-mark-popover .cs-pop-close {
+  background: transparent;
+  border: none;
+  color: #64748B;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.cognishield-mark-popover .cs-pop-close:hover {
+  color: #0F172A;
+}
+
+.cognishield-mark-popover.theme-dark .cs-pop-close:hover {
+  color: #F8FAFC;
+}
+
+.cognishield-mark-popover .cs-pop-section {
+  margin-bottom: 10px;
+}
+
+.cognishield-mark-popover .cs-pop-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #64748B;
+  margin-bottom: 3px;
+}
+
+.cognishield-mark-popover.theme-dark .cs-pop-label {
+  color: #94A3B8;
+}
+
+.cognishield-mark-popover .cs-pop-reason {
+  margin: 0 0 4px 0;
+  font-size: 12px;
+  color: inherit;
+}
+
+.cognishield-mark-popover .cs-pop-question {
+  margin: 0;
+  font-size: 11px;
+  font-style: italic;
+  color: #0284C7;
+}
+
+.cognishield-mark-popover.theme-dark .cs-pop-question {
+  color: #38BDF8;
+}
+
+.cognishield-mark-popover .cs-pop-compare {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.cognishield-mark-popover .cs-pop-box {
+  border-radius: 8px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cognishield-mark-popover .cs-pop-original {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.cognishield-mark-popover .cs-pop-neutral {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.cognishield-mark-popover .cs-pop-box-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #64748B;
+}
+
+.cognishield-mark-popover.theme-dark .cs-pop-box-title {
+  color: #94A3B8;
+}
+
+.cognishield-mark-popover .cs-pop-box-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.cognishield-mark-popover .cs-pop-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748B;
+  font-weight: 700;
+}
+
+.cognishield-mark-popover .cs-pop-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.cognishield-mark-popover .cs-pop-btn {
+  flex: 1;
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #0F172A;
+  transition: all 0.15s ease;
+}
+
+.cognishield-mark-popover.theme-dark .cs-pop-btn {
+  border-color: #334155;
+  background: #1E293B;
+  color: #F8FAFC;
+}
+
+.cognishield-mark-popover .cs-pop-btn:hover {
+  border-color: #0284C7;
+}
+
+.cognishield-mark-popover .cs-pop-btn-calm {
+  background: #059669;
+  border-color: #059669;
+  color: #FFFFFF;
+}
+
+.cognishield-mark-popover .cs-pop-btn-calm:hover {
+  background: #047857;
+  border-color: #047857;
+}
+
+.cognishield-mark-popover .cs-pop-btn-calm.active {
+  background: #0F172A;
+  border-color: #0F172A;
   color: #FFFFFF;
 }
