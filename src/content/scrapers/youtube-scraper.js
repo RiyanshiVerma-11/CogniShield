@@ -107,11 +107,10 @@ class YouTubeScraper {
       // Extract title from primary header, Shorts active reel, meta tags, or document title
       const titleSelectors = isShorts
         ? [
-            "ytd-reel-video-renderer[is-active] h2.title",
-            "ytd-reel-video-renderer[is-active] .ytShortsVideoTitleViewModelShortsVideoTitle",
+            "ytd-reel-video-renderer[is-active] h2.ytShortsVideoTitleViewModelShortsVideoTitle",
             "ytd-reel-video-renderer[is-active] [class*='ShortsVideoTitle']",
-            "ytd-shorts h2",
-            "h1.ytd-watch-metadata yt-formatted-string"
+            "ytd-reel-video-renderer[is-active] h2.title",
+            "ytd-reel-video-renderer[is-active] #video-title"
           ]
         : [
             "h1.ytd-watch-metadata yt-formatted-string",
@@ -122,8 +121,12 @@ class YouTubeScraper {
           ];
       for (const sel of titleSelectors) {
         const el = document.querySelector(sel);
-        if (el && el.textContent && el.textContent.trim()) {
-          title = el.textContent.trim();
+        if (el && el.closest && el.closest("ytd-engagement-panel-section-list-renderer, ytd-comments")) {
+          continue;
+        }
+        const candidate = el && el.textContent ? el.textContent.trim() : "";
+        if (candidate && !/^comments?\s*\d*$/i.test(candidate)) {
+          title = candidate;
           break;
         }
       }

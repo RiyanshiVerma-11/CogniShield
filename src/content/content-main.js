@@ -52,7 +52,7 @@
       const start = Date.now();
       while (Date.now() - start < 2200) {
         if (window.location.href !== targetUrl) return; // User clicked another video
-        const titleEl = document.querySelector("h1.ytd-watch-metadata yt-formatted-string, #title h1, h1.title");
+        const titleEl = document.querySelector("h1.ytd-watch-metadata yt-formatted-string, ytd-reel-video-renderer[is-active] [class*='ShortsVideoTitle'], #title h1, h1.title");
         const titleText = titleEl ? titleEl.textContent.trim() : "";
         const docTitle = document.title.replace(/^\(\d+\)\s*/, "").replace(/- YouTube.*$/i, "").trim();
 
@@ -117,11 +117,18 @@
         });
       }
 
-      // If no scraper headline found, inspect DOM for prominent heading
+      // If no scraper headline found, inspect DOM for prominent heading (skipping comments/side panels)
       if (!extractedHeadline) {
-        const h1 = document.querySelector("h1, [role='heading']");
-        if (h1 && h1.innerText && h1.innerText.trim().length > 4) {
-          extractedHeadline = h1.innerText.trim();
+        const headings = document.querySelectorAll("h1, [role='heading']");
+        for (const h1 of headings) {
+          if (h1.closest && h1.closest("ytd-engagement-panel-section-list-renderer, ytd-comments, .cognishield-hud-container")) {
+            continue;
+          }
+          const txt = h1.innerText ? h1.innerText.trim() : "";
+          if (txt.length > 4 && !/^comments?\s*\d*$/i.test(txt)) {
+            extractedHeadline = txt;
+            break;
+          }
         }
       }
 
