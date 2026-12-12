@@ -12,13 +12,15 @@ const TRILINGUAL_DICTIONARY = {
       outrage_anger: [
         /\b(destroy(ed|s)?|destroying (our|your|education|future|culture|country)|demolish(ed|es)?|obliterat(ed|es)?|slams?|eviscerat(ed|es)?)\b/gi,
         /\b(outrageous|disgusting|infuriating|humiliat(ed|ing)|pathetic|treason|traitor)\b/gi,
-        /\b(furious|raging|unhinged|shameful|scandalous|cheating epidemic|reckless|freaked (everybody|everyone) out|lied to (people|us|the public))\b/gi
+        /\b(furious|raging|unhinged|shameful|scandalous|cheating epidemic|reckless|freaked (everybody|everyone) out|lied to (people|us|the public))\b/gi,
+        /\b(dark side|dark truth|scary truth|shocking truth|nightmare)\b/gi
       ],
       false_certainty: [
         /\b(undeniable|indisputable|100%|absolute truth|guaranteed|irrefutable|hoax)\b/gi,
         /\b(they don'?t want you to know|secret exposed|hidden truth|censored truth)\b/gi,
         /\b(everyone knows|obviously|clearly without doubt|zero debate)\b/gi,
-        /\b(miracle cure|secret cure|cure overnight|magic pill|100% natural cure|doctors hate this|big pharma hides|secret detox)\b/gi
+        /\b(miracle cure|secret cure|cure overnight|magic pill|100% natural cure|doctors hate this|big pharma hides|secret detox)\b/gi,
+        /\b(boon or curse|blessing or curse|good or evil|friend or foe|threat or opportunity|hero or villain)\b/gi
       ],
       tribal_polarization: [
         /\b(us vs them|the enemy|wake up sheeple|brainwashed|corrupt elite|passive sheep)\b/gi,
@@ -28,6 +30,7 @@ const TRILINGUAL_DICTIONARY = {
         /\b(before it'?s deleted|watch this now|urgent alert|widespread panic|panic button)\b/gi,
         /\b(running out of time|collapse imminent|disaster strikes|final warning)\b/gi,
         /\b(human extinction|kill all humans|wipe us out|catastrophic|terribly dangerous|desperately needs|going rogue|get(ting)? worse)\b/gi,
+        /\b(doomsday|threat to humanity|take over the world|ai takeover|replace (all )?(humans|jobs)|steal (our|your) jobs|end of (jobs|humanity)|hidden danger)\b/gi,
         /\b(exams? cancelled|exams? canceled|paper leaked|server breach|forward to every (batch|group|student)|share before removal)\b/gi
       ]
     }
@@ -120,10 +123,11 @@ class TrilingualRegexEngine {
       }
     }
 
-    // Normalized intensity score (0 to 10 scale)
+    // Normalized intensity score (0 to 10 scale) with minimum word baseline to prevent 1-match short-title inflation
     const wordCount = Math.max(1, text.split(/\s+/).length);
-    const triggerDensity = (matchCount / wordCount) * 100; // triggers per 100 words
-    const normalizedScore = Math.min(10, Math.round(triggerDensity * 2.5 * 10) / 10);
+    const effectiveWords = Math.max(45, wordCount);
+    const triggerDensity = (matchCount / effectiveWords) * 100; // triggers per 100 effective words
+    const normalizedScore = Math.min(10, Math.round(triggerDensity * 1.8 * 10) / 10);
 
     return {
       score: normalizedScore,

@@ -3,15 +3,6 @@
  */
 
 document.addEventListener("DOMContentLoaded", async () => {
-  let localKeys = { geminiApiKey: "", groqApiKey: "" };
-  try {
-    const mod = await import("../config/keys.local.js");
-    if (mod && mod.LOCAL_AI_KEYS) {
-      localKeys = mod.LOCAL_AI_KEYS;
-    }
-  } catch (_) {
-    // keys.local.js is optional/gitignored; fallback cleanly to offline Smart Local Engine
-  }
   const toggleTrainer = document.getElementById("toggle-trainer-mode");
   const toggleDemo = document.getElementById("toggle-demo-mode");
   const badgeStatus = document.getElementById("badge-mode-status");
@@ -55,7 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Load saved state
   if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
-    chrome.storage.local.get(["userMode", "forceDemoMode", "geminiApiKey", "groqApiKey"], (res) => {
+    chrome.storage.local.get(["userMode", "forceDemoMode", "geminiApiKey", "groqApiKey"], async (res) => {
       const isTrainer = res.userMode !== "zen";
       if (toggleTrainer) toggleTrainer.checked = isTrainer;
       if (badgeStatus) {
@@ -66,9 +57,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (toggleDemo) toggleDemo.checked = !!res.forceDemoMode;
 
+      let localKeys = { geminiApiKey: "", groqApiKey: "" };
+      if (!res.geminiApiKey && !res.groqApiKey) {
+        try {
+          const mod = await import("../config/keys.local.js");
+          if (mod && mod.LOCAL_AI_KEYS) {
+            localKeys = mod.LOCAL_AI_KEYS;
+          }
+        } catch (_) {
+          // keys.local.js is optional/gitignored; fallback cleanly to offline Smart Local Engine
+        }
+      }
+
       // Populate API key inputs if saved in storage, or fallback to local developer keys
-      const geminiKey = res.geminiApiKey || localKeys.geminiApiKey || "";
-      const groqKey = res.groqApiKey || localKeys.groqApiKey || "";
+      const geminiKey = (res.geminiApiKey || localKeys.geminiApiKey || "").trim();
+      const groqKey = (res.groqApiKey || localKeys.groqApiKey || "").trim();
 
       // Automatically sync to storage if storage had not been populated yet
       if ((!res.geminiApiKey && geminiKey) || (!res.groqApiKey && groqKey)) {
@@ -131,6 +134,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           badgeApiStatus.style.background = hasKey ? "rgba(16, 185, 129, 0.15)" : "rgba(56, 189, 248, 0.15)";
           badgeApiStatus.style.borderColor = hasKey ? "rgba(16, 185, 129, 0.3)" : "rgba(56, 189, 248, 0.3)";
         }
+        chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+          if (tabs[0] && tabs[0].id) {
+            chrome.tabs.sendMessage(tabs[0].id, { action: "TRIGGER_SCAN" }, () => {
+              void chrome.runtime.lastError;
+            });
+          }
+        });
       });
     });
   }

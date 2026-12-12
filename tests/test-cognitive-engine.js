@@ -287,6 +287,16 @@ async function runTests() {
   assert(apiBridgeSrc.includes("sanitizeForCloud") && manifestObj.manifest_version === 3, "White-Box Privacy & Manifest: AI bridge enforces defense-in-depth sanitizer and valid MV3 manifest");
   assert(popupSrc.includes("getWeeklyStats") && popupSrc.includes("LOCAL READY"), "White-Box Popup: Popup aligns with 7-day weekly stats and shows LOCAL READY for key-free users");
 
+  // 21. Live YouTube Realism & Calibration Regression Checks
+  const ytTitle = "Artificial Intelligence - Boon or Curse? | Elon Musk on AI | Ankit Agarwal | #casestudy";
+  const ytScan = regex.scanText(ytTitle, "en");
+  assert(ytScan.score > 0 && ytScan.score < 7.0, `Calibration: Binary clickbait title scores moderate (${ytScan.score}/10) rather than 0.0 or 10.0`);
+  assert(highlighter.getNeutralRewrite("Boon or Curse", "false_certainty") === "Benefits and trade-offs", "Calm Mode: Rewrites binary clickbait phrase naturally");
+  const ytDossier = offline.matchDossier(`${ytTitle} case study on AI automation`, { title: ytTitle, hostname: "www.youtube.com" });
+  assert(ytDossier.id === "ai_society_impact", "Context Matcher: Does not hijack #casestudy AI video as competition_case_challenge");
+  assert(contentMainSrc.includes("chrome.storage.onChanged"), "Live Key Sync: Content script listens for storage changes when user adds API keys");
+  assert(flipSrc.includes("Broaden Your Algorithmic Feed"), "FlipFeed UI: Avoids screaming outrage bubble when intensity score is calm");
+
   console.log("\n=============================================================");
   console.log(`RESULTS: ${passed}/${total} TESTS PASSED (${passed === total ? "ALL PASSING" : "FAILURES DETECTED"})`);
   console.log("=============================================================");

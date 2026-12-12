@@ -14,6 +14,7 @@ class FlipFeedController {
     this.hasAwardedPoints = false;
     this.hasLiveAiData = false;
     this.isLoadingAi = false;
+    this.currentIntensity = 0;
   }
 
   /**
@@ -95,6 +96,9 @@ class FlipFeedController {
       this.currentVideoTitle = newTitle;
       this.hasLiveAiData = false;
     }
+    if (typeof analysisPayload.intensityScore === "number" && Number.isFinite(analysisPayload.intensityScore)) {
+      this.currentIntensity = analysisPayload.intensityScore;
+    }
 
     const dossier = analysisPayload.dossier;
 
@@ -105,6 +109,9 @@ class FlipFeedController {
         dossier,
         window.CogniShieldOffline
       );
+      if (this.currentData) {
+        this.currentData.intensityScore = this.currentIntensity;
+      }
     }
 
     this.mountIntoYouTubeDOM();
@@ -155,6 +162,9 @@ class FlipFeedController {
             this.currentData = Object.assign({}, response.data, {
               recommendations: this.currentData.recommendations
             });
+          }
+          if (this.currentData) {
+            this.currentData.intensityScore = this.currentIntensity;
           }
           this.mountIntoYouTubeDOM();
           this.render();
@@ -292,6 +302,23 @@ class FlipFeedController {
       const archetypeTags = recommendations.map(r => r.archetype || "Counter-View").slice(0, 3);
       const tagHtml = archetypeTags.map(tag => `<span class="cognishield-peek-chip" title="Click to unlock this perspective">✦ ${tag}</span>`).join("");
 
+      const scoreVal = typeof data.intensityScore === "number"
+        ? data.intensityScore
+        : (typeof this.currentIntensity === "number" ? this.currentIntensity : 0);
+      const isHighHeat = scoreVal >= 5.0;
+      const isModerateHeat = scoreVal >= 2.0 && scoreVal < 5.0;
+      const bannerColor = isHighHeat ? "#EF4444" : (isModerateHeat ? "#F59E0B" : "#38BDF8");
+      const bannerTitle = isHighHeat
+        ? `High-Heat Framing Detected (${scoreVal.toFixed(1)}/10)`
+        : (isModerateHeat
+          ? `Selective Framing Notice (${scoreVal.toFixed(1)}/10)`
+          : `Broaden Your Algorithmic Feed (${scoreVal.toFixed(1)}/10)`);
+      const bannerSub = isHighHeat
+        ? "Emotional urgency or outrage hooks detected — flip to inspect balancing viewpoints."
+        : (isModerateHeat
+          ? "Binary or sensational framing detected — compare independent counter-perspectives."
+          : "Calm tone on this video — YouTube still narrows feeds to one angle. Explore 5 other sides.");
+
       this.container.innerHTML = `
         <div class="cognishield-flip-card-unflipped interactive-glow">
           <!-- Top Cyber-Glass Header -->
@@ -324,12 +351,14 @@ class FlipFeedController {
           <div class="cognishield-detection-banner">
             <div class="detection-icon-col">
               <span class="warning-badge-icon">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                ${scoreVal >= 2.0
+                  ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${bannerColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+                  : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="${bannerColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`}
               </span>
             </div>
             <div class="detection-text-col">
-              <div class="detection-title">Algorithmic Bubble Detected</div>
-              <div class="detection-sub">YouTube's algorithm is prioritizing single-perspective outrage engagement.</div>
+              <div class="detection-title">${bannerTitle}</div>
+              <div class="detection-sub">${bannerSub}</div>
             </div>
           </div>
 

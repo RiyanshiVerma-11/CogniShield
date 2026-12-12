@@ -35,22 +35,27 @@ export class AIBridge {
 Analyze the following media content (title, excerpt, or captions):
 "${contentPayload.slice(0, 2500)}"
 
-Return a strictly valid JSON object matching this exact structure:
+CALIBRATION FOR "emotional_intensity" (float 0.0 to 10.0) & "bias_category":
+- 0.0 to 2.5 ("neutral"): Strictly calm, dry, factual reporting presenting multiple perspectives evenly.
+- 2.6 to 5.4 ("outrage_anger" or "false_certainty"): Binary clickbait/dilemma hooks (e.g. "Boon or Curse?", "Good or Evil?"), hype, one-sided framing, celebrity fear appeals, or leading headlines.
+- 5.5 to 10.0 ("outrage_anger", "urgency_panic", "tribal_polarization", or "false_certainty"): Extreme outrage, dehumanizing labels, unverified miracle health cures, or manufactured panic/rumors.
+
+Return a strictly valid JSON object matching this exact structure (fill every field dynamically based strictly on the content above — never leave 0.0 as a default if sensational/binary hooks appear):
 {
-  "title": "Clear concise topic headline (e.g. Autonomous AI Decision-Making: Liability & Agency)",
+  "title": "Clear concise topic headline tailored specifically to this video/article",
   "contextTitle": "Exact video or article title",
-  "source_perspective": "Concise summary of the framing, tone, and angle (e.g. Technocentric Liability / Alarmist Outrage)",
-  "emotional_intensity": 0.0,
-  "_scoring_note": "Set emotional_intensity to a float from 0.0 (completely calm, factual) to 10.0 (extreme outrage/panic/manipulation) based strictly on the provided text.",
+  "source_perspective": "Concise summary of this specific page's framing, tone, and angle",
+  "bias_category": "neutral | outrage_anger | false_certainty | tribal_polarization | urgency_panic",
+  "emotional_intensity": 4.2,
   "epistemic_card": {
     "model_type": "Live Multi-Tier AI (Gemini Flash / Groq)",
     "epistemic_confidence": "Live Epistemic Analysis",
     "disclaimer": "Algorithmic counter-hypothesis generated for dialectic reflection, not absolute truth."
   },
   "micro_quiz": {
-    "question": "A sharp Socratic question identifying an unstated premise, cognitive bias, or logical fallacy in this content",
+    "question": "A sharp Socratic question identifying an unstated premise, cognitive bias, or logical fallacy in THIS specific content",
     "options": [
-      "A) Correct fallacy / cognitive hook explanation",
+      "A) Correct fallacy / cognitive hook explanation specific to this content",
       "B) Plausible distractor option",
       "C) Another plausible distractor option"
     ],
@@ -60,13 +65,13 @@ Return a strictly valid JSON object matching this exact structure:
   "hidden_counter_perspectives": [
     {
       "archetype": "Empirical Baseline or Statutory Law or Macro-Economic",
-      "label": "First Counter-Perspective Title",
-      "summary": "1-2 sentences summarizing counter-evidence or trade-offs that the media narrative omitted.",
-      "citation": "Real well-known institution or legal framework (e.g. EU AI Act, OECD, Pew Research) if known. If unsure, say 'Source not verified — explore further'. Never invent citations, institutions, or statistics."
+      "label": "First Counter-Perspective Title specific to this topic",
+      "summary": "1-2 sentences summarizing counter-evidence or trade-offs that this narrative omitted.",
+      "citation": "Real well-known institution or legal framework (e.g. EU AI Act, OECD, WHO, Pew Research) if known. If unsure, say 'Source not verified — explore further'. Never invent citations, institutions, or statistics."
     },
     {
       "archetype": "Macro-Economic or Socio-Ethical or Systemic Oversight",
-      "label": "Second Counter-Perspective Title",
+      "label": "Second Counter-Perspective Title specific to this topic",
       "summary": "1-2 sentences presenting another angle or structural reality not mentioned in the clip.",
       "citation": "Real institution or 'Source not verified — explore further'"
     }
@@ -82,7 +87,7 @@ Return only the raw JSON object. No markdown fences, no surrounding commentary.`
   async callGemini(contentPayload, apiKey) {
     if (!apiKey) throw new Error("No Gemini API key provided");
     const prompt = this.buildSystemPrompt(contentPayload);
-    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
     let lastError = null;
 
     for (const model of models) {
@@ -161,11 +166,21 @@ Return only the raw JSON object. No markdown fences, no surrounding commentary.`
   }
 
   parseCleanJson(text) {
-    let clean = text.trim();
+    let clean = String(text || "").trim();
     if (clean.startsWith("```json")) clean = clean.slice(7);
     if (clean.startsWith("```")) clean = clean.slice(3);
     if (clean.endsWith("```")) clean = clean.slice(0, -3);
-    return JSON.parse(clean.trim());
+    clean = clean.trim();
+    try {
+      return JSON.parse(clean);
+    } catch (_) {
+      const start = clean.indexOf("{");
+      const end = clean.lastIndexOf("}");
+      if (start !== -1 && end > start) {
+        return JSON.parse(clean.slice(start, end + 1));
+      }
+      throw _;
+    }
   }
 
   buildFlipFeedPrompt(videoTitle, contextPayload = "") {
@@ -245,18 +260,25 @@ Return only the raw JSON object. No markdown fences.`;
 
   async generateFlipFeed(videoTitle, contextPayload = "", options = {}) {
     const isExplicitlyOffline = typeof navigator !== "undefined" && navigator.onLine === false;
-    if (options.forceDemoMode || isExplicitlyOffline || (!options.geminiApiKey && !options.groqApiKey)) {
-      return { status: "OFFLINE_FALLBACK" };
+    if (options.forceDemoMode) {
+      return { status: "OFFLINE_FALLBACK", reason: "DEMO_MODE" };
+    }
+    if (isExplicitlyOffline) {
+      return { status: "OFFLINE_FALLBACK", reason: "OFFLINE" };
+    }
+    if (!options.geminiApiKey && !options.groqApiKey) {
+      return { status: "OFFLINE_FALLBACK", reason: "NO_KEYS" };
     }
 
     const safeTitle = this.sanitizeForCloud(videoTitle);
     const safeContext = this.sanitizeForCloud(contextPayload);
     const prompt = this.buildFlipFeedPrompt(safeTitle, safeContext);
     let rawResult = null;
+    let lastError = "";
 
     // 1. Try Gemini
     if (options.geminiApiKey) {
-      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
       for (const model of models) {
         try {
           const url = `${this.geminiBase}/${model}:generateContent?key=${options.geminiApiKey}`;
@@ -278,8 +300,11 @@ Return only the raw JSON object. No markdown fences.`;
               rawResult = this.parseCleanJson(text);
               break;
             }
+          } else {
+            lastError = `Gemini ${model} HTTP ${response.status}`;
           }
         } catch (e) {
+          lastError = e.message;
           console.warn(`[CogniShield FlipFeed] Gemini ${model} failed:`, e.message);
         }
       }
@@ -318,7 +343,7 @@ Return only the raw JSON object. No markdown fences.`;
     }
 
     if (!rawResult) {
-      return { status: "OFFLINE_FALLBACK" };
+      return { status: "OFFLINE_FALLBACK", reason: "API_ERROR", errorDetail: lastError || "Live AI unavailable" };
     }
 
     // Enhance recommendations with REAL direct YouTube videos from search results!
@@ -388,12 +413,19 @@ Return only the raw JSON object. No markdown fences.`;
   async dispatchAnalysis(contentPayload, options = {}) {
     // 1. If user forced offline Demo Mode, is offline, or has no API keys configured, use local engine immediately
     const isExplicitlyOffline = typeof navigator !== "undefined" && navigator.onLine === false;
-    if (options.forceDemoMode || isExplicitlyOffline || (!options.geminiApiKey && !options.groqApiKey)) {
+    if (options.forceDemoMode) {
+      return { status: "OFFLINE_CACHE", reason: "DEMO_MODE" };
+    }
+    if (isExplicitlyOffline) {
+      return { status: "OFFLINE_CACHE", reason: "OFFLINE" };
+    }
+    if (!options.geminiApiKey && !options.groqApiKey) {
       console.log("[CogniShield Bridge] Using Tier 3 Smart Local Engine (offline / key-free mode).");
-      return { status: "OFFLINE_CACHE" };
+      return { status: "OFFLINE_CACHE", reason: "NO_KEYS" };
     }
 
     const safePayload = this.sanitizeForCloud(contentPayload);
+    let lastErrMsg = "";
 
     // 2. Try Tier 1: Google Gemini 2.5 Flash
     if (options.geminiApiKey) {
@@ -402,7 +434,8 @@ Return only the raw JSON object. No markdown fences.`;
         const result = await this.callGemini(safePayload, options.geminiApiKey);
         return { status: "SUCCESS", tier: "Tier 1: Google Gemini Flash", data: result };
       } catch (geminiErr) {
-        console.warn("[CogniShield Bridge] Gemini call failed or rate limited:", geminiErr.message);
+        lastErrMsg = geminiErr.message || String(geminiErr);
+        console.warn("[CogniShield Bridge] Gemini call failed or rate limited:", lastErrMsg);
       }
     }
 
@@ -413,13 +446,14 @@ Return only the raw JSON object. No markdown fences.`;
         const result = await this.callGroq(safePayload, options.groqApiKey);
         return { status: "SUCCESS", tier: "Tier 2: Groq AI", data: result };
       } catch (groqErr) {
+        lastErrMsg = lastErrMsg ? `${lastErrMsg} | Groq: ${groqErr.message}` : (groqErr.message || String(groqErr));
         console.warn("[CogniShield Bridge] Groq fallback failed:", groqErr.message);
       }
     }
 
     // 4. Fall back to Tier 3: Local Deterministic Offline Cache
     console.log("[CogniShield Bridge] AI APIs unavailable. Falling back to Tier 3 Deterministic Knowledge Graph.");
-    return { status: "OFFLINE_CACHE" };
+    return { status: "OFFLINE_CACHE", reason: "API_ERROR", errorDetail: lastErrMsg };
   }
 }
 

@@ -143,7 +143,7 @@ class YouTubeScraper {
         }
       }
 
-      // Extract description (Watch page or Shorts suggested action / channel context)
+      // Extract description (Watch page, collapsed teaser snippet, meta tags, or Shorts)
       const descSelectors = isShorts
         ? [
             "ytd-reel-video-renderer[is-active] .ytShortsSuggestedActionViewModelStaticHost",
@@ -153,6 +153,7 @@ class YouTubeScraper {
         : [
             "#description-inline-expander",
             "#description yt-formatted-string",
+            "#attributed-snippet-text",
             "#snippet-text",
             "ytd-text-inline-expander"
           ];
@@ -161,6 +162,19 @@ class YouTubeScraper {
         if (descEl && descEl.textContent && descEl.textContent.trim()) {
           description = descEl.textContent.trim().slice(0, 800);
           break;
+        }
+      }
+      if (!description || description.length < 40) {
+        const metaDesc = document.querySelector('meta[name="description"], meta[property="og:description"]');
+        if (metaDesc && metaDesc.content && metaDesc.content.trim().length > description.length) {
+          description = metaDesc.content.trim().slice(0, 800);
+        }
+      }
+      const metaKeywords = document.querySelector('meta[name="keywords"]');
+      if (metaKeywords && metaKeywords.content && metaKeywords.content.trim()) {
+        const tags = metaKeywords.content.split(",").map(s => s.trim()).filter(Boolean).slice(0, 12).join(" ");
+        if (tags && !description.toLowerCase().includes(tags.slice(0, 20).toLowerCase())) {
+          description = `${description} ${tags}`.trim().slice(0, 900);
         }
       }
 
@@ -182,11 +196,23 @@ class YouTubeScraper {
    */
   async fetchPlayerCaptions() {
     try {
+      const urlParams = (typeof window !== "undefined" && window.location)
+        ? new URLSearchParams(window.location.search)
+        : null;
+      const watchVideoId = urlParams ? urlParams.get("v") : null;
+      const isShorts = typeof window !== "undefined" && window.location && window.location.pathname.startsWith("/shorts/");
+      const shortMatch = isShorts ? window.location.pathname.match(/\/shorts\/([A-Za-z0-9_-]{11})/) : null;
+      const targetVideoId = watchVideoId || (shortMatch && shortMatch[1]) || null;
+
       const scripts = document.querySelectorAll("script");
       let tracks = null;
       for (const s of scripts) {
         const txt = s.textContent || "";
         if (!txt.includes("captionTracks")) continue;
+        // On YouTube SPA navigation, DOM <script> tags often retain the previous video's player response
+        if (targetVideoId && !txt.includes(`"videoId":"${targetVideoId}"`)) {
+          continue;
+        }
         const match = txt.match(/"captionTracks"\s*:\s*(\[[^\]]+\])/);
         if (match && match[1]) {
           try {
@@ -195,24 +221,24 @@ class YouTubeScraper {
           } catch (_) { /* ignore malformed match */ }
         }
       }
-      // On YouTube Shorts SPA navigation, <script> tags belong to the previous page;
-      // fetch the watch page HTML same-origin to extract the Short's captionTracks.
-      if ((!Array.isArray(tracks) || tracks.length === 0) && window.location && window.location.pathname.startsWith("/shorts/")) {
-        const shortMatch = window.location.pathname.match(/\/shorts\/([A-Za-z0-9_-]{11})/);
-        if (shortMatch && shortMatch[1]) {
-          const watchResp = await fetch(`https://www.youtube.com/watch?v=${shortMatch[1]}`);
-          if (watchResp.ok) {
-            const html = await watchResp.text();
-            const capMatch = html.match(/"captionTracks"\s*:\s*(\[[^\]]+\])/);
-            if (capMatch && capMatch[1]) {
-              try { tracks = JSON.parse(capMatch[1]); } catch (_) {}
-            }
+
+      // If SPA navigation updated location without updating DOM <script>, fetch same-origin watch HTML
+      if ((!Array.isArray(tracks) || tracks.length === 0) && targetVideoId) {
+        const watchResp = await fetch(`https://www.youtube.com/watch?v=${targetVideoId}`);
+        if (watchResp.ok) {
+          const html = await watchResp.text();
+          const capMatch = html.match(/"captionTracks"\s*:\s*(\[[^\]]+\])/);
+          if (capMatch && capMatch[1]) {
+            try { tracks = JSON.parse(capMatch[1]); } catch (_) {}
           }
         }
       }
       if (!Array.isArray(tracks) || tracks.length === 0) return null;
 
-      const preferred = tracks.find(t => t.languageCode && t.languageCode.startsWith("en")) || tracks[0];
+      const preferred =
+        tracks.find(t => t.languageCode && (t.languageCode === "en" || t.languageCode.startsWith("en-"))) ||
+        tracks.find(t => t.languageCode && t.languageCode.startsWith("en")) ||
+        tracks[0];
       if (!preferred || !preferred.baseUrl) return null;
 
       const captionUrl = preferred.baseUrl.includes("fmt=")
@@ -221,18 +247,33 @@ class YouTubeScraper {
       const resp = await fetch(captionUrl);
       if (!resp.ok) return null;
 
-      const data = await resp.json();
-      const events = data && Array.isArray(data.events) ? data.events : [];
-      const words = [];
-      for (const ev of events) {
-        if (!Array.isArray(ev.segs)) continue;
-        for (const seg of ev.segs) {
-          if (seg.utf8 && seg.utf8.trim() && seg.utf8.trim() !== "\n") {
-            words.push(seg.utf8.trim());
+      const rawBody = await resp.text();
+      if (!rawBody || !rawBody.trim()) return null;
+
+      let transcript = "";
+      if (rawBody.trim().startsWith("{")) {
+        try {
+          const data = JSON.parse(rawBody);
+          const events = data && Array.isArray(data.events) ? data.events : [];
+          const words = [];
+          for (const ev of events) {
+            if (!Array.isArray(ev.segs)) continue;
+            for (const seg of ev.segs) {
+              if (seg.utf8 && seg.utf8.trim() && seg.utf8.trim() !== "\n") {
+                words.push(seg.utf8.trim());
+              }
+            }
           }
-        }
+          transcript = words.join(" ");
+        } catch (_) {}
+      } else if (rawBody.includes("<text")) {
+        const textMatches = [...rawBody.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map(m =>
+          m[1].replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/<[^>]+>/g, " ").trim()
+        );
+        transcript = textMatches.filter(Boolean).join(" ");
       }
-      const transcript = words.join(" ").replace(/\s+/g, " ").trim().slice(0, 6000);
+
+      transcript = transcript.replace(/\s+/g, " ").trim().slice(0, 6000);
       if (transcript.length > 50) {
         this.cachedTranscript = transcript;
         return transcript;

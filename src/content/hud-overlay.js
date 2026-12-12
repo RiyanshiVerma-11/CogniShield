@@ -816,7 +816,19 @@ class HUDOverlayController {
         tierPill.textContent = "On-Device";
         tierPill.className = "cognishield-tier-pill local";
       }
-      if (statusText) statusText.innerHTML = `<strong>Smart Engine:</strong> 100% On-Device · Private`;
+      if (statusText) {
+        const reason = meta && meta.fallbackReason;
+        if (reason === "NO_KEYS") {
+          statusText.innerHTML = `<strong>Smart Engine:</strong> On-Device · Add API key in popup for Live AI`;
+        } else if (reason === "DEMO_MODE") {
+          statusText.innerHTML = `<strong>Smart Engine:</strong> Offline Demo Mode · On-Device`;
+        } else if (reason === "API_ERROR" || reason === "BRIDGE_ERROR") {
+          statusText.innerHTML = `<strong>Smart Engine:</strong> On-Device Fallback (Live AI unavailable)`;
+          if (meta.errorDetail) statusText.title = meta.errorDetail;
+        } else {
+          statusText.innerHTML = `<strong>Smart Engine:</strong> 100% On-Device · Private`;
+        }
+      }
       if (statusIndicator) {
         statusIndicator.style.backgroundColor = "#0284C7";
         statusIndicator.style.boxShadow = "0 0 8px #0284C7";

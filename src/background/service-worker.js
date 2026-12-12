@@ -162,7 +162,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (result && result.status === "SUCCESS") {
           sendResponse({ ...result, isLiveAi: true });
         } else {
-          sendResponse({ status: "OFFLINE_CACHE", isLiveAi: false });
+          sendResponse({
+            status: "OFFLINE_CACHE",
+            isLiveAi: false,
+            reason: (result && result.reason) || "API_ERROR",
+            errorDetail: (result && result.errorDetail) || ""
+          });
         }
       } catch (err) {
         console.warn("[CogniShield ServiceWorker] Live dispatch error:", err);

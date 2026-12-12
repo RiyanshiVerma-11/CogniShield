@@ -680,6 +680,97 @@ class OfflineCacheManager {
   }
 
   /**
+   * Dynamic Synthesizer for Artificial Intelligence, Automation & Societal Impact Videos/Articles
+   */
+  generateAiImpactDossier(title) {
+    const cleanTitle = this._cleanTitle(title);
+    return {
+      id: "ai_society_impact",
+      title: cleanTitle,
+      contextTitle: cleanTitle,
+      source_perspective: "Technology Impact & Future-of-Work Framing",
+      emotional_intensity: 0,
+      bias_category: "false_certainty",
+      epistemic_card: {
+        model_type: "Smart Local Engine (Private & On-Device)",
+        epistemic_confidence: "AI & Society Perspective Balance",
+        disclaimer: "CogniShield surfaces alternative angles so you can weigh technology risks and benefits independently."
+      },
+      hidden_counter_perspectives: [
+        {
+          archetype: "Empirical Labor Evidence",
+          label: "Task Augmentation vs. Full Job Replacement",
+          summary: "OECD and MIT labor-market audits show most AI deployments reshape specific tasks rather than eliminating entire professions overnight, while productivity gains depend heavily on worker training and institutional guardrails.",
+          citation: "OECD AI & Employment Outlook / Stanford Digital Economy Lab"
+        },
+        {
+          archetype: "Statutory & Safety Governance",
+          label: "Risk-Tiered Oversight & Technical Limits",
+          summary: "Rather than framing AI as an all-or-nothing 'boon or curse', frameworks like the EU AI Act classify systems by real-world risk tier — mandating transparency, human oversight, and auditability where stakes are high.",
+          citation: "European AI Act (Regulation 2024/1689) & NIST AI RMF"
+        }
+      ],
+      micro_quiz: {
+        question: `When watching binary AI claims ("${this._truncateWords(cleanTitle, 40)}"), which check gives the clearest reality check?`,
+        options: [
+          "A) Separate concrete benchmark evidence and sector-by-sector impact from extreme hype or doom headlines",
+          "B) Assume any tech billionaire interview predicts exact timelines with 100% certainty",
+          "C) Forward dramatic AI clips to friends without checking empirical data"
+        ],
+        correctIndex: 0,
+        explanation: "Binary headlines ('boon or curse', 'doom vs utopia') amplify clicks by hiding the nuanced distribution of productivity gains, labor transitions, and regulatory limits."
+      },
+      socratic_dialogue: [
+        "Which parts of this claim rely on extreme best-case or worst-case scenarios rather than measured adoption data?",
+        "Who gains economic leverage if audiences panic about AI, and who gains if they ignore real governance risks?",
+        "What independent labor, safety, or regulatory evidence would balance this creator's framing?"
+      ],
+      counter_recommendations: [
+        {
+          title: `OECD & Labor Economics: How AI Actually Changes Jobs Around "${this._truncateWords(cleanTitle, 32)}"`,
+          source: "OECD AI Policy Observatory",
+          archetype: "Empirical Baseline",
+          badge: "Search Suggestion",
+          rationale: "Examines measured workforce studies instead of binary hype or doom headlines.",
+          searchQuery: "OECD artificial intelligence labor market impact empirical study"
+        },
+        {
+          title: "Balanced AI Trade-Offs: Real Capabilities vs. Hype & Anxiety",
+          source: "Computer Science & Policy Review",
+          archetype: "Direct Counter-Thesis",
+          badge: "Search Suggestion",
+          rationale: "Contrasts dramatic billionaire soundbites with peer-reviewed engineering limitations.",
+          searchQuery: "artificial intelligence real capabilities limitations vs hype empirical analysis"
+        },
+        {
+          title: "EU AI Act & Global AI Governance: How Risk Safeguards Work",
+          source: "European & International Policy Review",
+          archetype: "Regulatory Framework",
+          badge: "Search Suggestion",
+          rationale: "Explains enforceable safety standards, transparency rules, and human oversight.",
+          searchQuery: "EU AI Act risk tiered governance human oversight explained"
+        },
+        {
+          title: "Historical Tech Transitions: Industrialization, Computing & Workforce Shifts",
+          source: "Economic History Archive",
+          archetype: "Historical Precedent",
+          badge: "Search Suggestion",
+          rationale: "Puts rapid technological change in longitudinal perspective across past automation waves.",
+          searchQuery: "history of automation jobs electricity computing economic transition"
+        },
+        {
+          title: "Who Benefits? Economics, Compute Bottlenecks & Open Models",
+          source: "Technology Strategy & Market Audit",
+          archetype: "Systemic Trade-Offs",
+          badge: "Search Suggestion",
+          rationale: "Evaluates capital concentration, energy limits, and competition behind headline predictions.",
+          searchQuery: "economics of AI compute bottlenecks open source energy cost analysis"
+        }
+      ]
+    };
+  }
+
+  /**
    * Generates a dynamic Universal Dialectic Dossier customized to any arbitrary title
    */
   generateUniversalDossier(title) {
@@ -896,6 +987,7 @@ class OfflineCacheManager {
     }
 
     // --- Dynamic Contextual Synthesizers (Product-Grade Real Browsing) ---
+    const hostLower = (context.hostname || "").toLowerCase();
 
     // A. Sports Analytics, Player Scouting & Auction Strategy (e.g. IPL, Rajasthan Royals, Cricket, Football)
     const sportsKeywords = ["ipl", "cricket", "rajasthan royals", "auction", "uncapped", "wicket", "batsman", "bowler", "superr selector", "franchise", "sabermetrics", "strike rate", "premier league", "nba", "pitch"];
@@ -903,25 +995,32 @@ class OfflineCacheManager {
       return this.generateSportsScoutingDossier(cleanTitle || "Sports Strategy & Scouting");
     }
 
-    // B. Competitions, Hackathons & Case Challenges (e.g. Unstop, Devpost, Kaggle)
-    const contestKeywords = ["hackathon", "competition", "case study", "unstop", "quiz", "internship", "hiring challenge", "prize pool", "stages & timelines"];
-    if (contestKeywords.some(k => fullText.includes(k))) {
+    // B. Artificial Intelligence, Automation & Tech Impact Debates (broad real-world AI coverage)
+    const aiTopicRegex = /\b(artificial intelligence|generative ai|elon musk.*ai|chatgpt|openai|superintelligence|ai debate|boon or curse.*ai|ai.*boon or curse|ai revolution|future of ai|ai takeover|ai jobs)\b/i;
+    if (aiTopicRegex.test(fullText) || (/\bai\b/.test(fullText) && /(elon musk|automation|humanity|boon|curse|future|job|jobs|threat|replace|ethics)/i.test(fullText))) {
+      return this.generateAiImpactDossier(cleanTitle || "Artificial Intelligence & Society");
+    }
+
+    // C. Competitions, Hackathons & Case Challenges (Strictly scoped so #casestudy YouTube videos aren't hijacked)
+    const isContestPlatform = hostLower.includes("unstop.com") || hostLower.includes("devpost.com") || hostLower.includes("kaggle.com");
+    const contestKeywords = ["hackathon", "unstop", "devpost", "hiring challenge", "prize pool", "stages & timelines"];
+    if (isContestPlatform || contestKeywords.some(k => fullText.includes(k))) {
       return this.generateCompetitionChallengeDossier(cleanTitle || "Case Challenge & Competition");
     }
 
-    // C. Software Engineering, Architecture & Code (e.g. GitHub, NPM, Microservices)
+    // D. Software Engineering, Architecture & Code (e.g. GitHub, NPM, Microservices)
     const devKeywords = ["github", "software", "api", "framework", "database", "kubernetes", "react", "python", "typescript", "architecture", "microservices"];
     if (devKeywords.some(k => fullText.includes(k))) {
       return this.generateSoftwareEngineeringDossier(cleanTitle || "Software Architecture");
     }
 
-    // D. Business, Startups & Venture
+    // E. Business, Startups & Venture
     const bizKeywords = ["startup", "venture", "revenue", "valuation", "investor", "saas", "ipo", "profitability", "market share"];
     if (bizKeywords.some(k => fullText.includes(k))) {
       return this.generateBusinessFinanceDossier(cleanTitle || "Business & Market Dynamics");
     }
 
-    // E. Dynamic Universal Dossier for any other web page or video
+    // F. Dynamic Universal Dossier for any other web page or video
     return this.generateUniversalDossier(cleanTitle || "Live Web Analysis");
   }
 

@@ -48,6 +48,16 @@
       }
     });
 
+    // 1d. Re-scan automatically whenever user saves/updates Live AI keys or Demo Mode in Popup
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === "local" && (changes.geminiApiKey || changes.groqApiKey || changes.forceDemoMode)) {
+          lastAnalyzedTitle = "";
+          triggerDynamicScan("settings-updated");
+        }
+      });
+    }
+
     // Trigger initial scan
     triggerDynamicScan("initial-load");
   }
@@ -259,15 +269,19 @@
           chrome.storage.local.get(["forceDemoMode", "geminiApiKey", "groqApiKey"], (settings) => {
             const hasLiveKey = !!(settings.geminiApiKey || settings.groqApiKey);
             if (settings.forceDemoMode || !hasLiveKey) {
+              const reason = settings.forceDemoMode ? "DEMO_MODE" : "NO_KEYS";
               if (matchedDossier) {
-                window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
+                window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, {
+                  isLiveAi: false,
+                  tier: "Smart Local Engine",
+                  fallbackReason: reason
+                });
               }
               return;
             }
 
-            if (matchedDossier && matchedDossier.id === "dynamic_universal") {
-              window.CogniShieldHUD.loadWaitingState(effectiveTitle, intensityScore, highlightStats.categoryCounts);
-            }
+            // Show live analysis progress instead of locking onto a static local template while waiting for AI
+            window.CogniShieldHUD.loadWaitingState(effectiveTitle, intensityScore, highlightStats.categoryCounts);
 
             const sanitize = (window.CogniShieldStorage && typeof window.CogniShieldStorage.sanitizeTextForInference === "function")
               ? (t) => window.CogniShieldStorage.sanitizeTextForInference(t)
@@ -285,7 +299,12 @@
                 if (chrome.runtime.lastError) {
                   console.warn("[CogniShield] Live bridge error:", chrome.runtime.lastError.message);
                   if (matchedDossier && window.location.href === targetUrl) {
-                    window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
+                    window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, {
+                      isLiveAi: false,
+                      tier: "Smart Local Engine",
+                      fallbackReason: "BRIDGE_ERROR",
+                      errorDetail: chrome.runtime.lastError.message
+                    });
                   }
                   return;
                 }
@@ -298,13 +317,14 @@
                   if (!liveData.contextTitle) {
                     liveData.contextTitle = effectiveTitle;
                   }
-                  window.CogniShieldHUD.loadDossier(liveData, highlightStats.categoryCounts, { isLiveAi: true, tier: response.tier || "Google Gemini 2.5 Flash" });
                   const parsedLiveScore = parseFloat(liveData.emotional_intensity);
                   const newScore = Number.isFinite(parsedLiveScore) ? Math.min(10, Math.max(0, parsedLiveScore)) : intensityScore;
                   intensityScore = newScore;
+                  latestIntensityScore = newScore;
                   if (liveData.bias_category) {
                     biasCategory = liveData.bias_category;
                   }
+                  window.CogniShieldHUD.loadDossier(liveData, highlightStats.categoryCounts, { isLiveAi: true, tier: response.tier || "Google Gemini 2.5 Flash" });
                   window.CogniShieldHUD.updateAmbientStatus(newScore, highlightStats.highlightedCount);
 
                   // Update "Flip the Feed" with live data
@@ -339,8 +359,13 @@
                     }
                   }
                 } else if (matchedDossier) {
-                  console.warn("[CogniShield] Live AI unavailable, falling back to Smart Local Engine:", response && response.error);
-                  window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
+                  console.warn("[CogniShield] Live AI unavailable, falling back to Smart Local Engine:", response && (response.errorDetail || response.reason || response.error));
+                  window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, {
+                    isLiveAi: false,
+                    tier: "Smart Local Engine",
+                    fallbackReason: (response && response.reason) || "API_ERROR",
+                    errorDetail: (response && (response.errorDetail || response.error)) || ""
+                  });
                 }
               }
             );
