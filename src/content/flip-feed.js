@@ -45,12 +45,25 @@ class FlipFeedController {
    */
   mountIntoYouTubeDOM() {
     if (!window.location.pathname.startsWith("/watch")) return;
-    if (document.getElementById("cognishield-flip-feed-root")) return;
+    const existing = document.getElementById("cognishield-flip-feed-root");
+    if (existing) {
+      this.container = existing;
+      // Ensure container was never mounted inside #items (which gets hidden on flip)
+      if (existing.closest("#items")) {
+        const safeParent =
+          document.querySelector("#secondary #related") ||
+          document.querySelector("#secondary-inner") ||
+          document.querySelector("#secondary");
+        if (safeParent) {
+          safeParent.insertBefore(existing, safeParent.firstChild);
+        }
+      }
+      return;
+    }
 
-    // Search for YouTube secondary recommendation container
+    // Search for YouTube secondary recommendation container (never mount inside #items)
     const targets = [
       document.querySelector("#secondary #related"),
-      document.querySelector("ytd-watch-next-secondary-results-renderer #items"),
       document.querySelector("#secondary-inner"),
       document.querySelector("#secondary")
     ];
@@ -64,6 +77,7 @@ class FlipFeedController {
     this.container = document.createElement("div");
     this.container.id = "cognishield-flip-feed-root";
     this.container.className = "cognishield-flip-feed-container";
+    this.container.style.display = "block";
 
     // Insert as the first element inside the related videos column
     mountTarget.insertBefore(this.container, mountTarget.firstChild);
@@ -130,7 +144,13 @@ class FlipFeedController {
         if (response && response.status === "SUCCESS" && response.data) {
           console.log("[CogniShield FlipFeed] Live AI counter-perspectives received with real video links!");
           this.hasLiveAiData = true;
-          this.currentData = response.data;
+          if (Array.isArray(response.data.recommendations) && response.data.recommendations.length > 0) {
+            this.currentData = response.data;
+          } else if (this.currentData) {
+            this.currentData = Object.assign({}, response.data, {
+              recommendations: this.currentData.recommendations
+            });
+          }
           this.mountIntoYouTubeDOM();
           this.render();
         }
@@ -143,15 +163,24 @@ class FlipFeedController {
    */
   toggleFeed(shouldFlip) {
     this.isFlipped = typeof shouldFlip === "boolean" ? shouldFlip : !this.isFlipped;
+    this.mountIntoYouTubeDOM();
 
-    // Toggle native YouTube recommendations visibility
+    // Toggle native YouTube recommendations visibility without ever hiding our own container
     const nativeRelatedItems = document.querySelector("#secondary #related #items, ytd-watch-next-secondary-results-renderer #items");
     if (nativeRelatedItems) {
+      if (this.container && nativeRelatedItems.contains(this.container) && nativeRelatedItems.parentNode) {
+        nativeRelatedItems.parentNode.insertBefore(this.container, nativeRelatedItems);
+      }
       if (this.isFlipped) {
         nativeRelatedItems.style.display = "none";
       } else {
         nativeRelatedItems.style.display = "";
       }
+    }
+
+    if (this.container) {
+      this.container.style.display = "block";
+      this.container.style.visibility = "visible";
     }
 
     // Award agency points once per video when flipping to the counter-perspective
@@ -215,12 +244,7 @@ class FlipFeedController {
   render() {
     if (!this.container) return;
 
-    const data = this.currentData || {
-      activeVideoTitle: this.currentVideoTitle || "Current Video",
-      detectedBias: "outrage_anger",
-      sourcePerspective: "Dominant Algorithmic Narrative",
-      counterStance: "Empirical Multi-Perspective Scrutiny",
-      recommendations: [
+    const fallbackRecommendations = [
         {
           title: "Empirical Labor Census: How AI Augments Workers",
           source: "OECD Economics Review",
@@ -266,15 +290,26 @@ class FlipFeedController {
           rationale: "Compares current algorithmic anxiety to the introduction of personal computers in the 1980s.",
           searchUrl: "https://www.youtube.com/results?search_query=history+of+automation+fear+computer+revolution+lessons"
         }
-      ]
-    };
+      ];
+
+    const data = Object.assign({
+      activeVideoTitle: this.currentVideoTitle || "Current Video",
+      detectedBias: "outrage_anger",
+      sourcePerspective: "Dominant Algorithmic Narrative",
+      counterStance: "Empirical Multi-Perspective Scrutiny",
+      recommendations: fallbackRecommendations
+    }, this.currentData || {});
+
+    const recommendations = Array.isArray(data.recommendations) && data.recommendations.length > 0
+      ? data.recommendations
+      : fallbackRecommendations;
 
     if (!this.isFlipped) {
       // -------------------------------------------------------------
       // UNFLIPPED STATE (High-Impact Interactive Anti-Bubble Controller)
       // -------------------------------------------------------------
-      const recCount = (data.recommendations && data.recommendations.length) || 5;
-      const archetypeTags = (data.recommendations || []).map(r => r.archetype || "Counter-View").slice(0, 3);
+      const recCount = recommendations.length;
+      const archetypeTags = recommendations.map(r => r.archetype || "Counter-View").slice(0, 3);
       const tagHtml = archetypeTags.map(tag => `<span class="cognishield-peek-chip" title="Click to unlock this perspective">✦ ${tag}</span>`).join("");
 
       this.container.innerHTML = `
@@ -340,7 +375,7 @@ class FlipFeedController {
       // -------------------------------------------------------------
       // FLIPPED STATE (Full Counter-Perspective Stack)
       // -------------------------------------------------------------
-      const recsHtml = data.recommendations.map((rec, index) => `
+      const recsHtml = recommendations.map((rec, index) => `
         <div class="cognishield-counter-rec-card" data-url="${rec.searchUrl}">
           <div class="cognishield-rec-left">
             <div class="cognishield-rec-index">${index + 1}</div>

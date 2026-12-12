@@ -81,11 +81,12 @@
       // 1. Platform-Specific Scraper Routing
       if (hostname.includes("youtube.com") && window.CogniShieldScraper) {
         const extracted = await window.CogniShieldScraper.extractVideoContext();
-        pageText = extracted.textPayload || document.title;
-        extractedHeadline = extracted.title || "";
-        const titleEl = document.querySelector("h1.ytd-watch-metadata yt-formatted-string, h1, #title");
+        extractedHeadline = (extracted.metadata && extracted.metadata.title) || extracted.title || "";
+        const rawPayload = (extracted.textPayload || "").trim();
+        pageText = rawPayload || extractedHeadline || document.title;
+        const titleEl = document.querySelector("h1.ytd-watch-metadata yt-formatted-string, #above-the-fold #title h1, ytd-reel-video-renderer[is-active] h2.title, ytd-reel-video-renderer[is-active] [class*='ShortsVideoTitle'], h1, #title");
         if (titleEl) elementsToScan.push(titleEl);
-        document.querySelectorAll("#description, #content-text").forEach((el, i) => {
+        document.querySelectorAll("#description-inline-expander, #description, #content-text, ytd-reel-video-renderer[is-active] .ytShortsSuggestedActionViewModelStaticHost").forEach((el, i) => {
           if (i < 4) elementsToScan.push(el);
         });
       } else if ((hostname.includes("twitter.com") || hostname.includes("x.com")) && window.CogniShieldTwitter) {
@@ -125,17 +126,25 @@
       }
 
       // Record this URL and title as analyzed
-      const cleanDocTitle = document.title
+      let cleanDocTitle = document.title
         .replace(/^\(\d+\)\s*/, "")
-        .replace(/- YouTube.*$/i, "")
-        .replace(/\|.*$/i, "")
-        .replace(/\s*-\s*Competitions,.*$/i, "")
-        .replace(/\s*\|\s*Unstop.*$/i, "")
+        .replace(/\s*-\s*YouTube.*$/i, "")
         .trim();
+      if (!hostname.includes("youtube.com")) {
+        cleanDocTitle = cleanDocTitle
+          .replace(/\|.*$/i, "")
+          .replace(/\s*-\s*Competitions,.*$/i, "")
+          .replace(/\s*\|\s*Unstop.*$/i, "")
+          .trim();
+      }
 
       const effectiveTitle = (extractedHeadline && extractedHeadline.length > 4)
         ? extractedHeadline.trim()
         : (cleanDocTitle || document.title || "Live Web Analysis");
+
+      if (!pageText || !pageText.trim() || pageText.trim().toLowerCase() === "youtube") {
+        pageText = effectiveTitle;
+      }
 
       lastAnalyzedUrl = targetUrl;
       lastAnalyzedTitle = effectiveTitle;
@@ -211,6 +220,9 @@
           chrome.storage.local.get(["forceDemoMode"], (settings) => {
             if (settings.forceDemoMode) {
               console.log("[CogniShield] Demo Safety Net active. Running 100% offline.");
+              if (matchedDossier) {
+                window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
+              }
               return;
             }
 
@@ -226,6 +238,9 @@
               (response) => {
                 if (chrome.runtime.lastError) {
                   console.warn("[CogniShield] Live bridge error:", chrome.runtime.lastError.message);
+                  if (matchedDossier && window.location.href === targetUrl) {
+                    window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
+                  }
                   return;
                 }
                 // Verify the user is still on this URL
@@ -268,6 +283,9 @@
                       epistemicArchetypes: liveArchetypes
                     });
                   }
+                } else if (matchedDossier) {
+                  console.warn("[CogniShield] Live AI unavailable, falling back to Smart Local Engine:", response && response.error);
+                  window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
                 }
               }
             );

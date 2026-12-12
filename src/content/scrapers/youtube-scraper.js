@@ -51,11 +51,16 @@ class YouTubeScraper {
     }
 
     // Fall back to Tier C: Contextual Metadata
+    const fallbackPayload = [metadata.title, metadata.description, metadata.pinnedComment]
+      .filter(s => s && s.trim().length > 0)
+      .join("\n")
+      .trim();
+
     return {
       sourceTier: "Tier C (Semantic Metadata Fallback)",
       transcript: "",
       metadata,
-      textPayload: `${metadata.title}\n${metadata.description}\n${metadata.pinnedComment}`
+      textPayload: fallbackPayload
     };
   }
 
@@ -98,18 +103,62 @@ class YouTubeScraper {
     let pinnedComment = "";
 
     try {
-      // Extract title from primary header or document title
-      const titleEl = document.querySelector("h1.ytd-watch-metadata yt-formatted-string, #title h1, h1.title");
-      if (titleEl && titleEl.textContent) {
-        title = titleEl.textContent.trim();
-      } else {
-        title = document.title.replace(/^\(\d+\)\s*/, "").replace(/- YouTube.*$/i, "").trim();
+      const isShorts = typeof window !== "undefined" && window.location && window.location.pathname.startsWith("/shorts/");
+      // Extract title from primary header, Shorts active reel, meta tags, or document title
+      const titleSelectors = isShorts
+        ? [
+            "ytd-reel-video-renderer[is-active] h2.title",
+            "ytd-reel-video-renderer[is-active] .ytShortsVideoTitleViewModelShortsVideoTitle",
+            "ytd-reel-video-renderer[is-active] [class*='ShortsVideoTitle']",
+            "ytd-shorts h2",
+            "h1.ytd-watch-metadata yt-formatted-string"
+          ]
+        : [
+            "h1.ytd-watch-metadata yt-formatted-string",
+            "#above-the-fold #title h1 yt-formatted-string",
+            "#above-the-fold #title h1",
+            "#title h1",
+            "h1.title"
+          ];
+      for (const sel of titleSelectors) {
+        const el = document.querySelector(sel);
+        if (el && el.textContent && el.textContent.trim()) {
+          title = el.textContent.trim();
+          break;
+        }
+      }
+      if (!title) {
+        const metaTitle = document.querySelector('meta[name="title"], meta[property="og:title"]');
+        if (metaTitle && metaTitle.content && metaTitle.content.trim()) {
+          title = metaTitle.content.trim();
+        }
+      }
+      if (!title) {
+        const docTitle = document.title.replace(/^\(\d+\)\s*/, "").replace(/\s*-\s*YouTube.*$/i, "").trim();
+        if (docTitle && docTitle.toLowerCase() !== "youtube") {
+          title = docTitle;
+        }
       }
 
-      // Extract description
-      const descEl = document.querySelector("#description-inline-expander, #description yt-formatted-string");
-      if (descEl && descEl.textContent) {
-        description = descEl.textContent.trim().slice(0, 800);
+      // Extract description (Watch page or Shorts suggested action / channel context)
+      const descSelectors = isShorts
+        ? [
+            "ytd-reel-video-renderer[is-active] .ytShortsSuggestedActionViewModelStaticHost",
+            "ytd-reel-video-renderer[is-active] #description",
+            "#description-inline-expander"
+          ]
+        : [
+            "#description-inline-expander",
+            "#description yt-formatted-string",
+            "#snippet-text",
+            "ytd-text-inline-expander"
+          ];
+      for (const sel of descSelectors) {
+        const descEl = document.querySelector(sel);
+        if (descEl && descEl.textContent && descEl.textContent.trim()) {
+          description = descEl.textContent.trim().slice(0, 800);
+          break;
+        }
       }
 
       // Extract pinned or top comment
@@ -141,6 +190,21 @@ class YouTubeScraper {
             tracks = JSON.parse(match[1]);
             break;
           } catch (_) { /* ignore malformed match */ }
+        }
+      }
+      // On YouTube Shorts SPA navigation, <script> tags belong to the previous page;
+      // fetch the watch page HTML same-origin to extract the Short's captionTracks.
+      if ((!Array.isArray(tracks) || tracks.length === 0) && window.location && window.location.pathname.startsWith("/shorts/")) {
+        const shortMatch = window.location.pathname.match(/\/shorts\/([A-Za-z0-9_-]{11})/);
+        if (shortMatch && shortMatch[1]) {
+          const watchResp = await fetch(`https://www.youtube.com/watch?v=${shortMatch[1]}`);
+          if (watchResp.ok) {
+            const html = await watchResp.text();
+            const capMatch = html.match(/"captionTracks"\s*:\s*(\[[^\]]+\])/);
+            if (capMatch && capMatch[1]) {
+              try { tracks = JSON.parse(capMatch[1]); } catch (_) {}
+            }
+          }
         }
       }
       if (!Array.isArray(tracks) || tracks.length === 0) return null;

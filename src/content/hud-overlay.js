@@ -1070,15 +1070,15 @@ class HUDOverlayController {
 
         <!-- AI Connecting Spinner -->
         <div class="cognishield-direct-section" style="text-align:center; padding: 24px 16px;">
-          <div style="font-size:28px; margin-bottom:8px; animation: cognishield-spin 1.4s linear infinite; display:inline-block;">⟳</div>
-          <div style="font-size:13px; font-weight:600; color: var(--cs-text-primary, #1a1a1a); margin-bottom:6px;">
+          <div style="font-size:28px; margin-bottom:8px; animation: cognishield-spin 1.4s linear infinite; display:inline-block; color: ${this.currentTheme === 'dark' ? '#38BDF8' : '#0284C7'};">⟳</div>
+          <div style="font-size:13px; font-weight:600; color: ${this.currentTheme === 'dark' ? '#F8FAFC' : '#0F172A'}; margin-bottom:6px;">
             Analysing content…
           </div>
-          <div style="font-size:11px; color: var(--cs-text-secondary, #6b7280); line-height:1.5;">
+          <div style="font-size:11px; color: ${this.currentTheme === 'dark' ? '#CBD5E1' : '#475569'}; line-height:1.5;">
             Live AI is scanning for hidden perspectives, bias signals,<br>and counter-arguments. This takes a few seconds.
           </div>
-          <div style="margin-top:14px; font-size:10px; color: var(--cs-text-secondary, #6b7280);">
-            No Gemini / Groq key? <a href="#" onclick="document.getElementById('cognishield-close-btn').click(); return false;" style="color: #0284C7;">Add one in the popup</a> to enable live insights.
+          <div style="margin-top:14px; font-size:10.5px; color: ${this.currentTheme === 'dark' ? '#94A3B8' : '#64748B'};">
+            No Gemini / Groq key? <a href="#" onclick="document.getElementById('cognishield-close-btn').click(); return false;" style="color: ${this.currentTheme === 'dark' ? '#38BDF8' : '#0284C7'};">Add one in the popup</a> to enable live insights.
           </div>
         </div>
       </div>
@@ -1086,10 +1086,10 @@ class HUDOverlayController {
       <!-- TAB 2: PERSPECTIVES (waiting) -->
       <div id="cognishield-tab-deep" class="cognishield-tab-view">
         <div class="cognishield-direct-section" style="text-align:center; padding: 32px 16px;">
-          <div style="font-size:13px; font-weight:600; color: var(--cs-text-primary, #1a1a1a); margin-bottom:8px;">
+          <div style="font-size:13px; font-weight:600; color: ${this.currentTheme === 'dark' ? '#F8FAFC' : '#0F172A'}; margin-bottom:8px;">
             ${COGNISHIELD_ICONS.radar} Perspectives loading…
           </div>
-          <div style="font-size:11px; color: var(--cs-text-secondary, #6b7280); line-height:1.5;">
+          <div style="font-size:11px; color: ${this.currentTheme === 'dark' ? '#CBD5E1' : '#475569'}; line-height:1.5;">
             CogniShield will show real counter-perspectives once the Live AI analysis completes.
           </div>
         </div>
