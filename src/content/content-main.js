@@ -165,9 +165,13 @@
       // 3. Scan overall text intensity dynamically
       let intensityScore = 0;
       let biasCategory = "neutral";
+      let detectedLang = "en";
 
       if (window.CogniShieldRegex) {
         const scanRes = window.CogniShieldRegex.scanText(pageText, "auto");
+        if (scanRes.detectedLang) {
+          detectedLang = scanRes.detectedLang;
+        }
         if (scanRes.score > 0) {
           intensityScore = scanRes.score;
         }
@@ -280,15 +284,24 @@
                   }
 
                   if (currentSessionId && window.CogniShieldStorage && window.CogniShieldStorage.updateSession) {
-                    let liveArchetypes = ["Empirical"];
-                    if (liveData.hidden_counter_perspectives) {
-                      liveArchetypes = liveData.hidden_counter_perspectives.map(p => p.archetype || "Empirical");
+                    let liveArchetypes = [];
+                    if (Array.isArray(liveData.hidden_counter_perspectives)) {
+                      liveArchetypes = liveData.hidden_counter_perspectives.map(p => {
+                        const arch = (p.archetype || "").toLowerCase();
+                        if (arch.includes("econ")) return "Economic";
+                        if (arch.includes("statut") || arch.includes("legal") || arch.includes("juris")) return "Statutory";
+                        if (arch.includes("ethic") || arch.includes("social") || arch.includes("human")) return "Socio-Ethical";
+                        return "Empirical";
+                      });
                     }
                     window.CogniShieldStorage.updateSession(currentSessionId, {
                       emotionalIntensity: newScore,
                       biasCategory: biasCategory,
                       epistemicArchetypes: liveArchetypes
                     });
+                    if (window.CogniShieldHUD && typeof window.CogniShieldHUD.syncAgencyScore === "function") {
+                      window.CogniShieldHUD.syncAgencyScore();
+                    }
                   }
                 } else if (matchedDossier) {
                   console.warn("[CogniShield] Live AI unavailable, falling back to Smart Local Engine:", response && response.error);
@@ -320,22 +333,42 @@
           });
         }
 
+        const currentAgencyScore = (window.CogniShieldHUD && typeof window.CogniShieldHUD.currentAgency === "number")
+          ? window.CogniShieldHUD.currentAgency
+          : 0;
+        const dynamicTier = (window.CogniShieldCognitive && typeof window.CogniShieldCognitive.getScaffoldingLevel === "function")
+          ? window.CogniShieldCognitive.getScaffoldingLevel(currentAgencyScore).tier
+          : "Full Scaffolding";
+
         window.CogniShieldStorage.logSession({
           title: effectiveTitle,
           domain: window.location.hostname,
-          detectedLang: "en",
+          detectedLang,
           biasCategory: biasCategory,
           emotionalIntensity: intensityScore,
-          scaffoldingTier: "Autonomous Agency",
+          scaffoldingTier: dynamicTier,
           dwellSeconds: 1,
           quizAnswered: false,
           quizCorrect: false,
-          epistemicArchetypes: archetypesList.length > 0 ? archetypesList : ["Empirical", "Economic"],
+          epistemicArchetypes: archetypesList,
           timestamp: Date.now()
-        }).then(sessId => {
+        }).then(async sessId => {
           currentSessionId = sessId;
           if (sessId && window.CogniShieldHUD) {
             window.CogniShieldHUD.activeSessionId = sessId;
+          }
+          if (window.CogniShieldHUD && typeof window.CogniShieldHUD.syncAgencyScore === "function") {
+            await window.CogniShieldHUD.syncAgencyScore();
+          }
+          // Upgrade 1: Session-Level Cognitive Spiral Detection across recent pages
+          if (window.CogniShieldStorage.getAllSessions && window.CogniShieldCognitive && window.CogniShieldCognitive.detectCognitiveSpiral && window.CogniShieldHUD) {
+            try {
+              const allSessions = await window.CogniShieldStorage.getAllSessions();
+              const spiral = window.CogniShieldCognitive.detectCognitiveSpiral(allSessions);
+              if (typeof window.CogniShieldHUD.updateSpiralAlert === "function") {
+                window.CogniShieldHUD.updateSpiralAlert(spiral);
+              }
+            } catch (_) {}
           }
         });
       }

@@ -533,19 +533,22 @@
         else arch.empirical++;
       });
       const bc = s.biasCategory || 'neutral';
-      if (bias[bc] !== undefined) bias[bc]++;
+      if (bc === 'urgency_panic' || bc === 'urgency_fomo') {
+        bias.urgency_fomo++;
+      } else if (bias[bc] !== undefined) {
+        bias[bc]++;
+      }
     });
 
     const n = sessions.length;
     const avgDwell = n ? totalDwell / n : 0;
     const avgIntensity = n ? totalIntensity / n : 0;
-    const crtAccuracy = totalQuizzes ? Math.round((correctQuizzes / totalQuizzes) * 100) : 92;
+    const crtAccuracy = totalQuizzes > 0 ? Math.round((correctQuizzes / totalQuizzes) * 100) : 0;
 
-    let agencyScore = 94, entropy = 1.94;
+    let agencyScore = 0, entropy = 0;
     if (window.CogniShieldCognitive) {
-      const calc = window.CogniShieldCognitive.calculateAgencyScore(avgDwell, correctQuizzes, totalQuizzes, arch);
-      agencyScore = Math.max(94, calc);
-      entropy = window.CogniShieldCognitive.calculatePerspectiveEntropy(arch) || 1.94;
+      agencyScore = window.CogniShieldCognitive.calculateAgencyScore(avgDwell, correctQuizzes, totalQuizzes, arch);
+      entropy = window.CogniShieldCognitive.calculatePerspectiveEntropy(arch);
     }
     agencyScore = Math.min(100, agencyScore + userGymBonusCAS);
 
@@ -580,12 +583,11 @@
     } else {
       const latest = sessions && sessions[0];
       const platform = latest ? (latest.platform || latest.domain || 'Web') : 'YouTube / News';
-      const intVal = stats.avgIntensity ? stats.avgIntensity.toFixed(1) : '3.5';
-      const mood = stats.avgIntensity >= 7 ? 'High Outrage' : stats.avgIntensity >= 4.5 ? 'Noticeable Emotion' : 'Calm Tone';
-
       const totalHooks = (stats.biasCounts.outrage_anger + stats.biasCounts.false_certainty + stats.biasCounts.tribal_polarization + stats.biasCounts.urgency_fomo) || 0;
+      const missingAxes = Object.values(stats.archetypes || {}).filter(v => v === 0).length;
+
       set('pipe-ribbon-lat-cc', '0.05s');
-      set('pipe-ribbon-hooks-cc', `${totalHooks || 23} Tricks`);
+      set('pipe-ribbon-hooks-cc', `${totalHooks} Tricks`);
       set('pipe-ribbon-pwr-cc', '0W');
       set('pipe-ribbon-angles-cc', '4 Angles');
       set('pipe-ribbon-pause-cc', `${stats.avgDwell}s Avg`);
@@ -594,14 +596,14 @@
       set('pipe-s1-payload', '<15KB text');
       set('pipe-s1-latency', '0.05s');
       set('pipe-s1-status', 'Ready & Active');
-      set('pipe-s2-hooks', `${totalHooks || 23} Emotional Tricks Found`);
+      set('pipe-s2-hooks', `${totalHooks} Emotional Tricks Found`);
       set('pipe-s2-power', '0 Watts / Local');
       set('pipe-s2-status', 'Active (EN/DE/FR)');
       set('pipe-s3-foundations', '4 Angles Checked');
-      set('pipe-s3-blindspots', '1 Missing Viewpoint Found');
+      set('pipe-s3-blindspots', missingAxes > 0 ? `${missingAxes} Missing Viewpoint${missingAxes > 1 ? 's' : ''}` : 'All 4 Viewpoints Covered');
       set('pipe-s3-status', 'Ready');
       set('pipe-s4-pause', `${stats.avgDwell}s Avg Pause`);
-      set('pipe-s4-scaffold', 'Fading away as you improve');
+      set('pipe-s4-scaffold', stats.agencyScore >= 76 ? 'Autonomous Mode Active' : 'Fading away as you improve');
       set('pipe-s4-status', 'Empowered');
     }
   }
@@ -624,21 +626,22 @@
       if (casTier) casTier.textContent = 'Awaiting Data';
       if (casHL) casHL.innerHTML = '<strong>-- avg pause</strong> — browse feeds to measure';
     } else {
-      const score = Math.max(94, stats.agencyScore);
+      const score = Math.max(0, Math.min(100, stats.agencyScore || 0));
+      const tierLabel = score >= 76 ? 'Thinking Solo' : (score >= 40 ? 'Building Habits' : 'Guided Mode');
       if (casNum) casNum.textContent = score;
       if (casCirc) casCirc.style.strokeDashoffset = 264 - (264 * score / 100);
-      if (casTier) casTier.textContent = 'Confident Thinker';
+      if (casTier) casTier.textContent = tierLabel;
       if (casHL) {
-        casHL.innerHTML = `<strong>${stats.avgDwell}s average pause</strong> — taking time to think before clicking`;
+        casHL.innerHTML = `<strong>${stats.avgDwell}s average pause</strong> — ${score >= 76 ? 'taking time to think before clicking' : 'slowing down strengthens critical thinking'}`;
       }
     }
 
     // KPI 2: Perspective Balance
     const totArch = (stats.archetypes.empirical + stats.archetypes.economic + stats.archetypes.statutory + stats.archetypes.socio_ethical) || 0;
-    const pEmp = totArch > 0 ? Math.round((stats.archetypes.empirical / totArch) * 100) : 28;
-    const pEco = totArch > 0 ? Math.round((stats.archetypes.economic / totArch) * 100) : 34;
-    const pSta = totArch > 0 ? Math.round((stats.archetypes.statutory / totArch) * 100) : 25;
-    const pEth = totArch > 0 ? Math.round((stats.archetypes.socio_ethical / totArch) * 100) : 13;
+    const pEmp = totArch > 0 ? Math.round((stats.archetypes.empirical / totArch) * 100) : 0;
+    const pEco = totArch > 0 ? Math.round((stats.archetypes.economic / totArch) * 100) : 0;
+    const pSta = totArch > 0 ? Math.round((stats.archetypes.statutory / totArch) * 100) : 0;
+    const pEth = totArch > 0 ? Math.round((stats.archetypes.socio_ethical / totArch) * 100) : 0;
 
     const divNum = document.getElementById('kpi-diversity-number');
     const divCirc = document.getElementById('diversity-circle-fill');
@@ -682,10 +685,10 @@
     }
 
     // Hidden legacy elements (kept for other JS that may read them)
-    set('kpi-arch-empirical', isZero ? '--' : `${pEmp}% (${stats.archetypes.empirical || 7})`);
-    set('kpi-arch-economic', isZero ? '--' : `${pEco}% (${stats.archetypes.economic || 9})`);
-    set('kpi-arch-statutory', isZero ? '--' : `${pSta}% (${stats.archetypes.statutory || 6})`);
-    set('kpi-arch-ethical', isZero ? '--' : `${pEth}% (${stats.archetypes.socio_ethical || 3})`);
+    set('kpi-arch-empirical', isZero ? '--' : `${pEmp}% (${stats.archetypes.empirical || 0})`);
+    set('kpi-arch-economic', isZero ? '--' : `${pEco}% (${stats.archetypes.economic || 0})`);
+    set('kpi-arch-statutory', isZero ? '--' : `${pSta}% (${stats.archetypes.statutory || 0})`);
+    set('kpi-arch-ethical', isZero ? '--' : `${pEth}% (${stats.archetypes.socio_ethical || 0})`);
     set('kpi-avg-dwell', isZero ? '--' : `${stats.avgDwell || 0}s`);
     set('kpi-crt-acc', isZero ? '--' : `${stats.totalQuizzes > 0 ? stats.crtAccuracy + '%' : '0%'}`);
     set('kpi-entropy', isZero ? '--' : `${stats.entropy || 0}`);
@@ -694,14 +697,17 @@
     const fallaciesEl = document.getElementById('kpi-fallacies-caught');
     const frictionTier = document.getElementById('kpi-friction-tier');
     const totalHooks = (stats.biasCounts.outrage_anger + stats.biasCounts.false_certainty + stats.biasCounts.tribal_polarization + stats.biasCounts.urgency_fomo) || 0;
-    if (fallaciesEl) fallaciesEl.textContent = isZero ? 0 : (totalHooks || 23);
-    if (frictionTier) frictionTier.textContent = isZero ? 'Ready' : 'Less Help Needed';
+    if (fallaciesEl) fallaciesEl.textContent = isZero ? 0 : totalHooks;
+    if (frictionTier) frictionTier.textContent = isZero ? 'Ready' : (stats.agencyScore >= 76 ? 'Less Help Needed' : (stats.agencyScore >= 40 ? 'Fading Hints' : 'Full Guidance'));
 
-    // KPI 4 legacy hidden IDs
-    set('kpi-carbon-saved', isZero ? '0g' : '17.2g');
-    set('kpi-energy-saved', isZero ? '0 Wh' : '40.9 Wh');
-    set('kpi-bandwidth-saved', isZero ? '0 MB' : '2.3 GB');
-    set('kpi-carbon-saved-highlight', isZero ? '0g CO₂' : '17.2g CO₂ saved');
+    // KPI 4 legacy hidden IDs (scaled proportionally to real local scan count)
+    const estCo2 = (stats.totalScans * 0.4).toFixed(1);
+    const estWh = (stats.totalScans * 0.9).toFixed(1);
+    const estMb = (stats.totalScans * 1.2).toFixed(1);
+    set('kpi-carbon-saved', isZero ? '0g' : `${estCo2}g`);
+    set('kpi-energy-saved', isZero ? '0 Wh' : `${estWh} Wh`);
+    set('kpi-bandwidth-saved', isZero ? '0 MB' : `${estMb} MB`);
+    set('kpi-carbon-saved-highlight', isZero ? '0g CO₂' : `${estCo2}g CO₂ saved`);
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -715,9 +721,9 @@
         streakPills[0].innerHTML = '<span class="status-dot emerald"></span>Mind Coach Active';
         streakPills[1].innerHTML = '<span class="status-dot blue"></span>Ready for Analysis';
       } else {
-        const count = realSessions.length;
+        const count = stats.totalScans;
         streakPills[0].innerHTML = `<span class="status-dot emerald"></span>Mind Coach Active (${count} Session${count > 1 ? 's' : ''})`;
-        streakPills[1].innerHTML = '<span class="status-dot blue"></span>Top 5% Thoughtful Readers';
+        streakPills[1].innerHTML = `<span class="status-dot blue"></span>Agency Score: ${stats.agencyScore}/100`;
       }
     }
 
@@ -726,16 +732,25 @@
     const deficitBadge = document.querySelector('.bento-deficit-badge');
 
     const totA = (stats.archetypes.empirical + stats.archetypes.economic + stats.archetypes.statutory + stats.archetypes.socio_ethical) || 0;
-    const pEmp = totA > 0 ? Math.round((stats.archetypes.empirical / totA) * 100) : 28;
-    const pEco = totA > 0 ? Math.round((stats.archetypes.economic / totA) * 100) : 34;
-    const pSta = totA > 0 ? Math.round((stats.archetypes.statutory / totA) * 100) : 25;
-    const pEth = totA > 0 ? Math.round((stats.archetypes.socio_ethical / totA) * 100) : 13;
+    const pEmp = totA > 0 ? Math.round((stats.archetypes.empirical / totA) * 100) : 0;
+    const pEco = totA > 0 ? Math.round((stats.archetypes.economic / totA) * 100) : 0;
+    const pSta = totA > 0 ? Math.round((stats.archetypes.statutory / totA) * 100) : 0;
+    const pEth = totA > 0 ? Math.round((stats.archetypes.socio_ethical / totA) * 100) : 0;
+    const axesExplored = [pEmp, pEco, pSta, pEth].filter(v => v > 0).length;
+
+    const sortedAxesForBento = [
+      { name: 'Business & Money', pct: pEco },
+      { name: 'Facts & Scientific Data', pct: pEmp },
+      { name: 'Laws & Rules', pct: pSta },
+      { name: 'People & Everyday Impact', pct: pEth }
+    ].sort((a, b) => b.pct - a.pct);
 
     if (deficitBadge) {
       if (isZero) {
         deficitBadge.innerHTML = '<span class="status-dot amber"></span>Awaiting Reading Sessions';
       } else {
-        deficitBadge.innerHTML = `<span class="status-dot amber"></span>Read more: People &amp; Everyday Impact (${pEth}%)`;
+        const weakestAxis = sortedAxesForBento[sortedAxesForBento.length - 1];
+        deficitBadge.innerHTML = `<span class="status-dot amber"></span>Read more: ${weakestAxis.name} (${weakestAxis.pct}%)`;
       }
     }
 
@@ -780,9 +795,7 @@
     // Bento Campus card — 4 Analytical Domains & Local On-Device Mode
     const campusRefl = document.querySelector('.bento-campus .audit-row strong');
     if (campusRefl) {
-      campusRefl.textContent = isZero
-        ? '0 Thoughtful reflections completed'
-        : `${Math.max(1, stats.totalQuizzes || realSessions.length)} Thoughtful reflections completed`;
+      campusRefl.textContent = `${isZero ? 0 : stats.totalQuizzes} Thoughtful reflection${stats.totalQuizzes === 1 ? '' : 's'} completed`;
     }
     const campusRows = document.querySelectorAll('.bento-cert-preview .bento-cert-row');
     if (campusRows && campusRows.length >= 3) {
@@ -792,7 +805,7 @@
             <polyline points="20 6 9 17 4 12" />
           </svg>
         </span>
-        Verified: Explored 4 different viewpoints
+        ${isZero ? '0' : axesExplored} of 4 different viewpoints explored
       `;
       campusRows[2].innerHTML = `
         <span class="cert-check-icon">
@@ -805,7 +818,7 @@
     }
 
     // Bento 2 — Outrage Gauge
-    const outScore = isZero ? 0 : (stats.avgIntensity || 3.5);
+    const outScore = isZero ? 0 : (stats.avgIntensity || 0);
     const outScoreEl = document.getElementById('bento-outrage-score');
     const outMoodEl = document.getElementById('bento-outrage-mood');
     const outFill = document.getElementById('bento-gauge-fill');
@@ -827,15 +840,19 @@
       if (isZero) {
         hooksEl.innerHTML = '<span class="hook-tag">Awaiting session data</span>';
       } else {
-        const tot = (stats.biasCounts.outrage_anger + stats.biasCounts.false_certainty + stats.biasCounts.tribal_polarization + stats.biasCounts.urgency_fomo) || 1;
-        const pOut = Math.round((stats.biasCounts.outrage_anger / tot) * 100) || 38;
-        const pCert = Math.round((stats.biasCounts.false_certainty / tot) * 100) || 31;
-        const pTrib = Math.round((stats.biasCounts.tribal_polarization / tot) * 100) || 31;
-        hooksEl.innerHTML = `
-          <span class="hook-tag">Anger &amp; Outrage (${pOut}%)</span>
-          <span class="hook-tag">Overconfident Claims (${pCert}%)</span>
-          <span class="hook-tag">Us vs. Them Division (${pTrib}%)</span>
-        `;
+        const tot = stats.biasCounts.outrage_anger + stats.biasCounts.false_certainty + stats.biasCounts.tribal_polarization + stats.biasCounts.urgency_fomo;
+        if (tot === 0) {
+          hooksEl.innerHTML = '<span class="hook-tag">No manipulation hooks detected yet</span>';
+        } else {
+          const pOut = Math.round((stats.biasCounts.outrage_anger / tot) * 100);
+          const pCert = Math.round((stats.biasCounts.false_certainty / tot) * 100);
+          const pTrib = Math.round((stats.biasCounts.tribal_polarization / tot) * 100);
+          hooksEl.innerHTML = `
+            <span class="hook-tag">Anger &amp; Outrage (${pOut}%)</span>
+            <span class="hook-tag">Overconfident Claims (${pCert}%)</span>
+            <span class="hook-tag">Us vs. Them Division (${pTrib}%)</span>
+          `;
+        }
       }
     }
   }
@@ -845,10 +862,10 @@
   // ═══════════════════════════════════════════════════════════════════════
   function renderPerspectiveRadar(stats, isZero) {
     const tot = (stats.archetypes.empirical + stats.archetypes.economic + stats.archetypes.statutory + stats.archetypes.socio_ethical) || 0;
-    const pEmp = tot > 0 ? (stats.archetypes.empirical / tot) : 0.28;
-    const pEco = tot > 0 ? (stats.archetypes.economic / tot) : 0.34;
-    const pSta = tot > 0 ? (stats.archetypes.statutory / tot) : 0.25;
-    const pEth = tot > 0 ? (stats.archetypes.socio_ethical / tot) : 0.13;
+    const pEmp = tot > 0 ? (stats.archetypes.empirical / tot) : 0;
+    const pEco = tot > 0 ? (stats.archetypes.economic / tot) : 0;
+    const pSta = tot > 0 ? (stats.archetypes.statutory / tot) : 0;
+    const pEth = tot > 0 ? (stats.archetypes.socio_ethical / tot) : 0;
 
     // Update live labels in radar SVG
     const setLbl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -894,10 +911,10 @@
     }
 
     const entries = [
-      { key: 'empirical', count: stats.archetypes.empirical || 7 },
-      { key: 'economic', count: stats.archetypes.economic || 9 },
-      { key: 'statutory', count: stats.archetypes.statutory || 6 },
-      { key: 'socio_ethical', count: stats.archetypes.socio_ethical || 3 }
+      { key: 'empirical', count: stats.archetypes.empirical || 0 },
+      { key: 'economic', count: stats.archetypes.economic || 0 },
+      { key: 'statutory', count: stats.archetypes.statutory || 0 },
+      { key: 'socio_ethical', count: stats.archetypes.socio_ethical || 0 }
     ].sort((a, b) => a.count - b.count);
 
     const lowest = entries[0];
@@ -960,31 +977,31 @@
   // TAB 2: DUAL PROCESS & RHETORIC
   // ═══════════════════════════════════════════════════════════════════════
   function renderDualProcessAndRhetoric(stats, isZero) {
-    const tot = (stats.biasCounts.outrage_anger + stats.biasCounts.false_certainty + stats.biasCounts.tribal_polarization + stats.biasCounts.urgency_fomo) || 0;
-    const pOut = tot > 0 ? Math.round((stats.biasCounts.outrage_anger / tot) * 100) : 38;
-    const pCert = tot > 0 ? Math.round((stats.biasCounts.false_certainty / tot) * 100) : 25;
-    const pTrib = tot > 0 ? Math.round((stats.biasCounts.tribal_polarization / tot) * 100) : 25;
-    const pUrg = tot > 0 ? Math.round((stats.biasCounts.urgency_fomo / tot) * 100) : 12;
+    const tot = stats.biasCounts.outrage_anger + stats.biasCounts.false_certainty + stats.biasCounts.tribal_polarization + stats.biasCounts.urgency_fomo;
+    const pOut = tot > 0 ? Math.round((stats.biasCounts.outrage_anger / tot) * 100) : 0;
+    const pCert = tot > 0 ? Math.round((stats.biasCounts.false_certainty / tot) * 100) : 0;
+    const pTrib = tot > 0 ? Math.round((stats.biasCounts.tribal_polarization / tot) * 100) : 0;
+    const pUrg = tot > 0 ? Math.round((stats.biasCounts.urgency_fomo / tot) * 100) : 0;
 
     const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
     const setW = (id, v) => { const e = document.getElementById(id); if (e) e.style.width = v; };
 
-    set('count-outrage', isZero ? '0 instances (0%)' : `${stats.biasCounts.outrage_anger || 9} instances (${pOut}%)`);
-    set('count-certainty', isZero ? '0 instances (0%)' : `${stats.biasCounts.false_certainty || 6} instances (${pCert}%)`);
-    set('count-tribal', isZero ? '0 instances (0%)' : `${stats.biasCounts.tribal_polarization || 5} instances (${pTrib}%)`);
-    set('count-urgency', isZero ? '0 instances (0%)' : `${stats.biasCounts.urgency_fomo || 3} instances (${pUrg}%)`);
+    set('count-outrage', isZero ? '0 instances (0%)' : `${stats.biasCounts.outrage_anger} instances (${pOut}%)`);
+    set('count-certainty', isZero ? '0 instances (0%)' : `${stats.biasCounts.false_certainty} instances (${pCert}%)`);
+    set('count-tribal', isZero ? '0 instances (0%)' : `${stats.biasCounts.tribal_polarization} instances (${pTrib}%)`);
+    set('count-urgency', isZero ? '0 instances (0%)' : `${stats.biasCounts.urgency_fomo} instances (${pUrg}%)`);
     setW('fill-outrage', `${pOut}%`);
     setW('fill-certainty', `${pCert}%`);
     setW('fill-tribal', `${pTrib}%`);
     setW('fill-urgency', `${pUrg}%`);
 
-    const totV = (stats.sys1Count + stats.sys2Count) || 15;
-    const s1p = totV > 0 ? Math.round((stats.sys1Count / totV) * 100) : 7;
-    const s2p = totV > 0 ? Math.round((stats.sys2Count / totV) * 100) : 93;
+    const totV = stats.sys1Count + stats.sys2Count;
+    const s1p = totV > 0 ? Math.round((stats.sys1Count / totV) * 100) : 0;
+    const s2p = totV > 0 ? Math.round((stats.sys2Count / totV) * 100) : 0;
     set('sys1-percentage', isZero ? '0%' : `${s1p}%`);
     set('sys2-percentage', isZero ? '0%' : `${s2p}%`);
     const badge = document.getElementById('badge-system-dominance');
-    if (badge) badge.textContent = isZero ? 'Awaiting Browsing' : (s2p >= 60 ? 'Calm & Thoughtful Dominant' : 'Fast Reaction Alert');
+    if (badge) badge.textContent = (isZero || totV === 0) ? 'Awaiting Browsing' : (s2p >= 60 ? 'Calm & Thoughtful Dominant' : 'Fast Reaction Alert');
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -1015,23 +1032,21 @@
     const buckets = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(Date.now() - (i * 86400000));
-      buckets.push({ dayName: d.toLocaleDateString([], { weekday: 'short' }), dateKey: d.toISOString().slice(0, 10), sessions: [], avgDwell: 18, cas: 94 });
+      buckets.push({ dayName: d.toLocaleDateString([], { weekday: 'short' }), dateKey: d.toISOString().slice(0, 10), sessions: [], avgDwell: 0, cas: 0 });
     }
     sessions.forEach(s => {
       const dk = new Date(s.timestamp || Date.now()).toISOString().slice(0, 10);
       const b = buckets.find(x => x.dateKey === dk);
       if (b) b.sessions.push(s);
     });
-    let rolling = 90;
-    buckets.forEach((b, i) => {
+    buckets.forEach((b) => {
       if (b.sessions.length > 0) {
-        const td = b.sessions.reduce((a, c) => a + Math.min(+c.dwellSeconds || 18, 30), 0);
-        b.avgDwell = Math.round(td / b.sessions.length);
-        b.cas = Math.min(98, 88 + (i * 1.2) + Math.round(b.avgDwell / 5));
-        rolling = b.cas;
+        const dayStats = computeMetrics(b.sessions);
+        b.avgDwell = Math.round(dayStats.avgDwell);
+        b.cas = dayStats.agencyScore;
       } else {
-        b.avgDwell = Math.round(16 + (i * 0.7));
-        b.cas = Math.min(96, rolling + (i * 0.5));
+        b.avgDwell = 0;
+        b.cas = 0;
       }
     });
 
@@ -1090,7 +1105,7 @@
     set('trend-total-scans', `${sessions.length} Articles & Videos`);
     set('trend-avg-dwell', `${avgS} Seconds`);
     set('trend-quiz-rate', sessions.length && stats && stats.totalQuizzes > 0 ? `${stats.crtAccuracy}% (${stats.correctQuizzes}/${stats.totalQuizzes})` : 'No quizzes yet');
-    set('trend-stage', 'Self-Paced Inquiry');
+    set('trend-stage', stats && stats.agencyScore >= 76 ? 'Thinking Solo' : (stats && stats.agencyScore >= 40 ? 'Building Habits' : 'Guided Inquiry'));
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -1203,7 +1218,7 @@
       set('cert-disp-date', '--');
     } else {
       const arch = stats.archetypes || {};
-      const activeCount = ['empirical', 'economic', 'statutory', 'ethical'].filter(k => (arch[k] || 0) > 0).length;
+      const activeCount = ['empirical', 'economic', 'statutory', 'socio_ethical'].filter(k => (arch[k] || 0) > 0).length;
       set('cert-disp-archetypes', `${activeCount} / 4 Viewpoints Explored`);
       set('cert-disp-reflections', `${stats.correctQuizzes || 0} Reflections Completed`);
       set('cert-disp-dwell', `${stats.avgDwell || 0}s Average Reflection Time`);

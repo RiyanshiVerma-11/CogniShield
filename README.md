@@ -8,7 +8,7 @@
 [![CogniShield CI](https://github.com/RiyanshiVerma-11/CogniShield/actions/workflows/test.yml/badge.svg)](https://github.com/RiyanshiVerma-11/CogniShield/actions/workflows/test.yml)
 ![Platform](https://img.shields.io/badge/Platform-Chrome%20%7C%20Brave%20MV3-F7941D?style=for-the-badge&logo=googlechrome)
 ![Track](https://img.shields.io/badge/Track-Stream%201%3A%20COGNITIVE-0F172A?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-38%2F38%20Passing-10B981?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-54%2F54%20Passing-10B981?style=for-the-badge)
 ![Privacy](https://img.shields.io/badge/Privacy-100%25%20On--Device-0284C7?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-Apache%202.0-8B5CF6?style=for-the-badge)
 
@@ -18,13 +18,14 @@
 
 ## 📌 Executive Summary
 
-**CogniShield** is a zero-censorship **Chrome and Brave browser extension** designed to detect algorithmic filter bubbles and emotional manipulation across social media and web news (YouTube, X, Reddit, news portals), while actively training the user’s critical thinking so they build independent cognitive agency.
+**CogniShield** is a zero-censorship **Chrome and Brave browser extension** designed to detect algorithmic filter bubbles, cross-page cognitive spirals, and emotional manipulation across social media and web news (YouTube, YouTube Shorts, X, Reddit, news portals), while actively training the user’s critical thinking so they build independent cognitive agency.
 
 Unlike legacy tools that censor content, ban websites, or slap patronizing "True/False" fact-check badges that trigger defensive psychological reactance, CogniShield adheres strictly to a **100% Non-Censorship Policy**:
-* We never block, ban, or alter original content.
-* We reveal the perspectives that recommendation algorithms systematically hide.
-* We inject **12-second productive friction** (Daniel Kahneman’s System 2 rational questioning) before impulsive sharing.
-* We feature **Flip the Feed**: an in-page recommendation inverter on YouTube that replaces outrage loops with **counter-perspective search suggestions** across multiple viewpoints and awards Agency Points.
+* We never block, ban, or alter original content permanently.
+* **Interactive Calm Mode & Click-to-Rewrite:** Every flagged phrase on a page can be clicked to see *why* it triggers System 1 alongside a neutral, fact-only rewrite—plus a 1-click **"De-sensationalize Page"** toggle.
+* **Session-Level Spiral Detection:** Tracks consecutive high-arousal or single-bias items within a 30-minute browsing window (not just isolated headlines) and alerts the user when their feed narrows into a rabbit hole.
+* **Fading Prebunking & 12-Second Friction:** Combines Kahneman's System 2 12-second pause with Vygotskian fading scaffolding—guiding novices and fading hints away as the user's real Cognitive Agency Score improves.
+* **Flip the Feed + Public-Interest Anchors:** Replaces YouTube's recommendation sidebar with **counter-perspective search suggestions** grounded by domain-matched official public-interest hubs (WHO, NHS, OECD, IEA, IPCC, European Commission, Pew Research when relevant) and awards Agency Points.
 
 ---
 
@@ -88,13 +89,16 @@ Collaborators can edit any module directly in VS Code / IDE:
 
 | Capability / Feature | Files to Edit | What it Controls |
 | :--- | :--- | :--- |
-| **YouTube "Flip the Feed" Inverter** | `src/content/flip-feed.js`<br>`src/content/hud-styles.css` | In-page recommendation replacement, 5 opposite video cards, agency points reward |
-| **Cognitive Math & Scrutiny Formulas** | `src/shared/cognitive-engine.js` | Daniel Kahneman System 1 vs 2 formulas, CRT quizzes, Shannon Entropy metrics |
-| **Trilingual Outrage Regex Scanner** | `src/shared/regex-detector.js` | English, German (Hamburg), and French zero-watt emotional manipulation keywords |
-| **Pre-cached Hamburg Stage Dossiers** | `src/shared/offline-cache.js` | 0ms deterministic dossiers (AI Ethics, Renewable Energy, Inflation, Elections) |
-| **Cognitive Health Dashboard** | `src/dashboard/dashboard.html`<br>`src/dashboard/dashboard.js`<br>`src/dashboard/dashboard.css` | Real-time analytics, habit loops, and exportable Local Session Log |
-| **Dual AI Cloud Bridge & Prompts** | `src/background/api-bridge.js` | Gemini 2.5 Flash & Groq LLM dialectic query orchestration & prompt engineering |
-| **Extension Toolbar Popup & Modes** | `src/popup/popup.html`<br>`src/popup/popup.js` | Zen Mode vs Active Trainer switcher, Force Demo Cache stage toggle |
+| **YouTube "Flip the Feed" Inverter** | `src/content/flip-feed.js`<br>`src/content/hud-styles.css` | In-page recommendation replacement, 5 opposite video cards, domain-matched public-interest anchors, agency points reward |
+| **Interactive Heatmap & Calm Mode** | `src/content/heatmap-highlighter.js`<br>`src/content/hud-overlay.js` | Click-to-inspect System 1 triggers, side-by-side neutral rewrites, and "De-sensationalize Page" Calm Mode toggle |
+| **Multi-Platform Scrapers (incl. Shorts)** | `src/content/scrapers/*.js`<br>`src/content/content-main.js` | Triple-redundant YouTube Watch & Shorts extraction, X/Twitter, Reddit, and web news scrapers |
+| **Cognitive Math, Spirals & Prebunking** | `src/shared/cognitive-engine.js` | System 1/2 scoring, Shannon Entropy, 30-min Cognitive Spiral detection, Vygotskian fading prebunking, public anchors |
+| **Trilingual Outrage Regex Scanner** | `src/shared/regex-trilingual.js` | English, German (Hamburg), and French zero-watt emotional manipulation keywords |
+| **Pre-cached Stage Dossiers** | `src/shared/offline-cache.js` | 0ms deterministic dossiers (AI Ethics, Renewable Energy, Inflation, Elections) + dynamic topic fallback |
+| **Local Storage & Privacy Gateway** | `src/shared/local-storage.js` | On-device IndexedDB + `chrome.storage.local` session store, Zero-PII sanitizer, pilot counters |
+| **Cognitive Health Dashboard** | `src/dashboard/dashboard.html`<br>`src/dashboard/dashboard.js`<br>`src/dashboard/dashboard.css` | Real-data analytics (zero hardcoded score floors), habit trends, thinking gym, and Local Session Log export |
+| **Dual AI Cloud Bridge & Prompts** | `src/background/api-bridge.js`<br>`src/background/service-worker.js` | Gemini 2.5 Flash & Groq LLM dialectic query orchestration & prompt engineering |
+| **Extension Toolbar Popup & Modes** | `src/popup/popup.html`<br>`src/popup/popup.js` | Live stats, Zen Mode vs Active Trainer switcher, API key setup, real session log export |
 
 ---
 
@@ -127,7 +131,7 @@ Once your edits are tested and verified:
 
 ## 🧪 Quality Assurance & Testing Suite
 
-CogniShield features an automated 38-test verification suite covering trilingual regex heuristics, behavioral agency math, privacy sanitization, negative neutral-news controls, and pilot stats.
+CogniShield features an automated 54-test verification suite covering trilingual regex heuristics, behavioral agency math, privacy sanitization, negative neutral-news controls, Calm Mode rewrites, session spiral detection, fading prebunking, public-interest anchors, white-box metric integrity, and pilot stats.
 
 ### 1. Automated Unit Test Suite (`npm test`)
 Run the test suite directly from your terminal:
@@ -137,7 +141,7 @@ npm test
 node tests/test-cognitive-engine.js
 ```
 
-All 38 unit tests pass deterministically.
+All 54 unit tests pass deterministically and exit cleanly.
 
 ---
 
@@ -156,10 +160,11 @@ All 38 unit tests pass deterministically.
    * *Historical Precedent*
 6. Confirm the **+5 Agency Points** reward banner and sound trigger in real time.
 
-#### B. In-DOM Socratic Friction HUD Overlay
-1. Open any news article or social media thread (X/Twitter, Reddit).
+#### B. In-DOM Interactive Heatmap, Calm Mode & Spiral Detection
+1. Open any YouTube Watch/Shorts video, news article, or social thread (X/Twitter, Reddit).
 2. Verify emotional drama keywords are highlighted in real time (**0ms latency, 0 Watts**).
-3. Engage with the 12-second reflection timer and Socratic challenge.
+3. Click any highlighted phrase to inspect *why* it triggers System 1 alongside a neutral, fact-only rewrite, or toggle **Calm Mode** in the HUD header to de-sensationalize the page.
+4. Engage with the fading prebunking cue, 12-second reflection timer, and Socratic challenge—and visit 3+ high-arousal pages within 30 minutes to test the **Session Spiral Detected** alert.
 
 #### C. Cognitive Health Dashboard & Integrity Certificate
 1. Click the CogniShield toolbar icon or open `src/dashboard/dashboard.html` in browser.
@@ -237,26 +242,29 @@ CogniShield/
 │   │   ├── dashboard.css             # High-contrast cyber-HUD styling
 │   │   └── dashboard.js              # Real-time analytics, entropy & certificate export
 │   ├── shared/
-│   │   ├── cognitive-engine.js       # Mathematical CAS scoring, CRT quizzes & Shannon entropy
-│   │   ├── offline-cache.js          # Deterministic pre-cached dossiers (Hamburg safety net)
-│   │   ├── local-storage.js          # GDPR-compliant encrypted local session store
-│   │   └── regex-detector.js         # Trilingual (EN/DE/FR) zero-watt manipulation scanner
+│   │   ├── cognitive-engine.js       # CAS math, Shannon entropy, spiral detection, fading prebunking & public anchors
+│   │   ├── offline-cache.js          # Deterministic pre-cached dossiers + dynamic topic fallback
+│   │   ├── local-storage.js          # On-device IndexedDB + chrome.storage store & Zero-PII sanitizer
+│   │   └── regex-trilingual.js       # Trilingual (EN/DE/FR) zero-watt manipulation scanner
 │   ├── content/
-│   │   ├── content-main.js           # Multi-platform content coordinator (YouTube/X/Reddit)
-│   │   ├── flip-feed.js              # "Flip the Feed" recommendation inverter
-│   │   └── hud-styles.css            # Ambient glow & radar overlay styles
+│   │   ├── scrapers/                 # YouTube (Watch & Shorts), Twitter/X, Reddit & News DOM scrapers
+│   │   ├── content-main.js           # Multi-platform content coordinator & spiral check trigger
+│   │   ├── heatmap-highlighter.js    # Interactive click-to-inspect System 1 popover & Calm Mode
+│   │   ├── hud-overlay.js            # Floating HUD, 12s pause, fading prebunking & spiral banner
+│   │   ├── flip-feed.js              # "Flip the Feed" inverter + public-interest anchors
+│   │   └── hud-styles.css            # Light/dark HUD, popover, Calm Mode & radar overlay styles
 │   ├── background/
-│   │   ├── service-worker.js         # MV3 background worker & tab dwell-time tracker
+│   │   ├── service-worker.js         # MV3 background worker & AI message dispatcher
 │   │   └── api-bridge.js             # Dual Gemini 2.5 & Groq LLM orchestration
 │   └── popup/
 │       ├── popup.html                # Extension toolbar popup interface
-│       └── popup.js                  # Mode switcher (Zen vs Trainer) & demo toggles
+│       └── popup.js                  # Mode switcher (Zen vs Trainer), live stats & session log export
 ├── assets/
 │   ├── icons/                        # Extension shield icons (16, 48, 128 px)
 │   └── presentation_visuals/         # Visual slide graphics (Slide 02 - Slide 08)
 ├── local/                            # Presentation PPTs, PDF decks & local scripts (gitignored)
 └── tests/
-    └── test-cognitive-engine.js      # Automated unit test suite (26/26 passing)
+    └── test-cognitive-engine.js      # Automated unit & white-box test suite (54/54 passing)
 ```
 
 ---

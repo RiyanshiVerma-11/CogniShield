@@ -176,6 +176,46 @@ async function runTests() {
   assert(highlighter.getNeutralRewrite("Scandalous", "outrage_anger") === "Controversial", "Calm Mode: Neutralizes outrage term while preserving capitalization");
   assert(highlighter.getNeutralRewrite("human extinction", "urgency_panic") === "long-term existential risk", "Calm Mode: Neutralizes panic phrase to fact-only phrasing");
 
+  // 15. Upgrade 1: Session-Level Cognitive Spiral Detector
+  const now = Date.now();
+  const spiralSessions = [
+    { timestamp: now - 60000, emotionalIntensity: 6.5, biasCategory: "outrage_anger" },
+    { timestamp: now - 120000, emotionalIntensity: 5.2, biasCategory: "outrage_anger" },
+    { timestamp: now - 180000, emotionalIntensity: 7.1, biasCategory: "urgency_panic" }
+  ];
+  const spiralRes = cognitive.detectCognitiveSpiral(spiralSessions, { now });
+  assert(spiralRes.isSpiral === true && spiralRes.streakCount === 3, "Spiral Detector: Flags 3 consecutive high-arousal items in 30-min window");
+  const calmSessions = [
+    { timestamp: now - 60000, emotionalIntensity: 0, biasCategory: "neutral" },
+    { timestamp: now - 120000, emotionalIntensity: 1.0, biasCategory: "neutral" },
+    { timestamp: now - 180000, emotionalIntensity: 0, biasCategory: "neutral" }
+  ];
+  assert(cognitive.detectCognitiveSpiral(calmSessions, { now }).isSpiral === false, "Spiral Detector: Does not trigger on calm neutral browsing");
+
+  // 16. Upgrade 2: Fading Prebunking & Public-Interest Anchors
+  const novicePrebunk = cognitive.getPrebunkingPrompt("urgency_panic", 25);
+  const expertPrebunk = cognitive.getPrebunkingPrompt("urgency_panic", 90);
+  assert(novicePrebunk.showHint === true && expertPrebunk.showHint === false, "Fading Prebunking: Shows guide for novice and fades away for expert");
+  const healthAnchors = cognitive.getPublicInterestAnchors("New vaccine side effects debate");
+  assert(healthAnchors.some(a => a.org === "World Health Organization" && a.url.startsWith("https://www.who.int/")), "Public Anchors: Grounds health topics with WHO hub");
+  const aiAnchors = cognitive.getPublicInterestAnchors("Can the US really ban Artificial Intelligence?");
+  assert(aiAnchors.some(a => a.org === "OECD" && a.url.startsWith("https://www.oecd.org/")), "Public Anchors: Grounds AI topics with OECD hub");
+  assert(cognitive.getPublicInterestAnchors("Best chocolate cake recipe").length === 0, "Public Anchors: Returns empty array for unrelated topics");
+
+  // 17. White-Box Integrity Checks: No hardcoded fake scores or stale defaults
+  const fs = require("fs");
+  const path = require("path");
+  const dashboardSrc = fs.readFileSync(path.join(__dirname, "../src/dashboard/dashboard.js"), "utf8");
+  const hudSrc = fs.readFileSync(path.join(__dirname, "../src/content/hud-overlay.js"), "utf8");
+  const flipSrc = fs.readFileSync(path.join(__dirname, "../src/content/flip-feed.js"), "utf8");
+  const popupSrc = fs.readFileSync(path.join(__dirname, "../src/popup/popup.js"), "utf8");
+  assert(!dashboardSrc.includes("Math.max(94,"), "White-Box Dashboard: Does not floor real user Agency Score at 94");
+  assert(!dashboardSrc.includes("|| 1.94"), "White-Box Dashboard: Does not mask 0.0 echo-chamber entropy as 1.94");
+  assert(!dashboardSrc.includes("|| 23"), "White-Box Dashboard: Does not fabricate 23 manipulation hooks when 0 matched");
+  assert(!hudSrc.includes("this.currentAgency = 74"), "White-Box HUD: Does not hardcode initial Agency Score to 74");
+  assert(!flipSrc.includes("OECD+AI+labor+market+empirical+study"), "White-Box FlipFeed: Does not hardcode AI-labor fallback videos on arbitrary pages");
+  assert(!popupSrc.includes("78 / 100"), "White-Box Popup: Session log export uses real stored stats instead of hardcoded 78 / 100");
+
   console.log("\n=============================================================");
   console.log(`RESULTS: ${passed}/${total} TESTS PASSED (${passed === total ? "ALL PASSING" : "FAILURES DETECTED"})`);
   console.log("=============================================================");

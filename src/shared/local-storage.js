@@ -289,6 +289,12 @@ class LocalStorageManager {
    */
   async clearAllSessions() {
     await this.initPromise;
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set({ _cognishield_sessions_store: [] });
+      }
+    } catch (_) {}
+
     if (!this.db) return false;
 
     return new Promise((resolve) => {
@@ -425,7 +431,7 @@ class LocalStorageManager {
    * Retrieve rolling 7-day diversity and agency statistics
    */
   async getWeeklyStats() {
-    await this.initPromise;
+    const allSessions = await this.getAllSessions();
     const defaultStats = {
       totalScans: 0,
       diversityScore: 0,
@@ -436,68 +442,61 @@ class LocalStorageManager {
       records: []
     };
 
-    if (!this.db) {
+    if (!Array.isArray(allSessions) || allSessions.length === 0) {
       return defaultStats;
     }
 
     const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+    const records = allSessions.filter(r => r && (r.timestamp || 0) >= sevenDaysAgo);
+    if (records.length === 0) {
+      return defaultStats;
+    }
 
-    return new Promise((resolve) => {
-      try {
-        const tx = this.db.transaction([STORE_SESSIONS], "readonly");
-        const store = tx.objectStore(STORE_SESSIONS);
-        const req = store.getAll();
+    let totalDwell = 0;
+    let correctQuizzes = 0;
+    let totalQuizzes = 0;
+    const archetypeCounts = { economic: 0, statutory: 0, socio_ethical: 0, empirical: 0 };
 
-        req.onsuccess = () => {
-          const records = (req.result || []).filter(r => r.timestamp >= sevenDaysAgo);
-          
-          let totalDwell = 0;
-          let correctQuizzes = 0;
-          let totalQuizzes = 0;
-          const archetypeCounts = { economic: 0, statutory: 0, socio_ethical: 0, empirical: 0 };
-
-          for (const r of records) {
-            totalDwell += (r.dwellSeconds || 0);
-            if (r.quizAnswered) {
-              totalQuizzes++;
-              if (r.quizCorrect) correctQuizzes++;
-            }
-            if (r.epistemicArchetypes && Array.isArray(r.epistemicArchetypes)) {
-              for (const a of r.epistemicArchetypes) {
-                const key = a.toLowerCase().replace(/[^a-z]/g, "_");
-                if (archetypeCounts[key] !== undefined) archetypeCounts[key]++;
-                else archetypeCounts.empirical++;
-              }
-            }
-          }
-
-          // Use CognitiveEngine if available
-          let agencyScore = records.length > 0 ? 50 : 0;
-          if (typeof CogniShieldCognitive !== "undefined" && records.length > 0) {
-            const avgDwell = totalDwell / records.length;
-            agencyScore = CogniShieldCognitive.calculateAgencyScore(
-              avgDwell,
-              correctQuizzes,
-              totalQuizzes,
-              archetypeCounts
-            );
-          }
-
-          resolve({
-            totalScans: records.length,
-            correctQuizzes,
-            totalQuizzes,
-            archetypeCounts,
-            agencyScore,
-            records
-          });
-        };
-
-        req.onerror = () => resolve(defaultStats);
-      } catch (err) {
-        resolve(defaultStats);
+    for (const r of records) {
+      totalDwell += (r.dwellSeconds || 0);
+      if (r.quizAnswered) {
+        totalQuizzes++;
+        if (r.quizCorrect) correctQuizzes++;
       }
-    });
+      if (r.epistemicArchetypes && Array.isArray(r.epistemicArchetypes)) {
+        for (const a of r.epistemicArchetypes) {
+          const low = (a || "").toLowerCase();
+          if (low.includes("econ")) archetypeCounts.economic++;
+          else if (low.includes("statut") || low.includes("legal")) archetypeCounts.statutory++;
+          else if (low.includes("ethic") || low.includes("social") || low.includes("human")) archetypeCounts.socio_ethical++;
+          else archetypeCounts.empirical++;
+        }
+      }
+    }
+
+    let agencyScore = 0;
+    let diversityScore = 0;
+    if (typeof CogniShieldCognitive !== "undefined") {
+      const avgDwell = totalDwell / records.length;
+      agencyScore = CogniShieldCognitive.calculateAgencyScore(
+        avgDwell,
+        correctQuizzes,
+        totalQuizzes,
+        archetypeCounts
+      );
+      const entropy = CogniShieldCognitive.calculatePerspectiveEntropy(archetypeCounts);
+      diversityScore = Math.min(100, Math.round((entropy / 2.0) * 100));
+    }
+
+    return {
+      totalScans: records.length,
+      diversityScore,
+      correctQuizzes,
+      totalQuizzes,
+      archetypeCounts,
+      agencyScore,
+      records
+    };
   }
 
   /**

@@ -279,6 +279,7 @@ class CognitiveEngine {
     const counterStance = (activeDossier && activeDossier.hidden_counter_perspectives && activeDossier.hidden_counter_perspectives[0])
       ? activeDossier.hidden_counter_perspectives[0].label
       : "Multi-Perspective Epistemic Scrutiny";
+    const publicInterestAnchors = this.getPublicInterestAnchors(title);
 
     return {
       activeVideoTitle: title,
@@ -286,9 +287,145 @@ class CognitiveEngine {
       sourcePerspective,
       counterStance,
       recommendations,
+      publicInterestAnchors,
       agencyRewardPoints: 5,
       timestamp: Date.now()
     };
+  }
+
+  /**
+   * Upgrade 1: Session-Level Cognitive Spiral Detector
+   * Inspects recent browsing sessions within a time window to detect consecutive
+   * high-heat or single-bias rabbit holes ("spirals") across pages/videos.
+   */
+  detectCognitiveSpiral(sessions = [], options = {}) {
+    const windowMinutes = options.windowMinutes || 30;
+    const minStreak = options.minStreak || 3;
+    const heatThreshold = options.heatThreshold || 4.0;
+    const now = options.now || Date.now();
+    const cutoff = now - windowMinutes * 60 * 1000;
+
+    if (!Array.isArray(sessions) || sessions.length === 0) {
+      return { isSpiral: false, streakCount: 0, severity: "none", dominantBias: "neutral", avgIntensity: 0, summary: "" };
+    }
+
+    const recent = sessions
+      .filter(s => s && typeof s.timestamp === "number" && s.timestamp >= cutoff)
+      .sort((a, b) => b.timestamp - a.timestamp);
+
+    if (recent.length < minStreak) {
+      return { isSpiral: false, streakCount: 0, severity: "none", dominantBias: "neutral", avgIntensity: 0, summary: "" };
+    }
+
+    // Measure consecutive streak of high-heat or same non-neutral bias category from most recent item
+    const firstBias = recent[0].biasCategory && recent[0].biasCategory !== "neutral" ? recent[0].biasCategory : null;
+    let streakCount = 0;
+    let intensitySum = 0;
+    const biasCounts = {};
+
+    for (const s of recent) {
+      const heat = typeof s.emotionalIntensity === "number" ? s.emotionalIntensity : 0;
+      const bias = s.biasCategory && s.biasCategory !== "neutral" ? s.biasCategory : null;
+      const matchesHeat = heat >= heatThreshold;
+      const matchesSameBias = firstBias && bias === firstBias;
+
+      if (matchesHeat || matchesSameBias) {
+        streakCount++;
+        intensitySum += heat;
+        if (bias) biasCounts[bias] = (biasCounts[bias] || 0) + 1;
+      } else {
+        break;
+      }
+    }
+
+    const isSpiral = streakCount >= minStreak;
+    const avgIntensity = streakCount > 0 ? Math.round((intensitySum / streakCount) * 10) / 10 : 0;
+    const dominantBias = Object.entries(biasCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || firstBias || "outrage_anger";
+    const severity = !isSpiral ? "none" : (streakCount >= 5 || avgIntensity >= 6.5 ? "high" : "moderate");
+    const biasLabel = dominantBias.replace(/_/g, " ");
+
+    const summary = isSpiral
+      ? `Spiral Alert: ${streakCount} consecutive high-arousal (${biasLabel}) items in the last ${windowMinutes} min (avg heat ${avgIntensity}/10).`
+      : "";
+
+    return { isSpiral, streakCount, severity, dominantBias, avgIntensity, summary };
+  }
+
+  /**
+   * Upgrade 2a: Vygotskian Fading Prebunking Prompt
+   * Shows full tactic prebunking for novices, minimal cues for intermediate users,
+   * and fades away completely for Autonomous Agency users.
+   */
+  getPrebunkingPrompt(biasCategory = "outrage_anger", agencyScore = 50) {
+    const scaffold = this.getScaffoldingLevel(agencyScore);
+    const tacticNames = {
+      outrage_anger: "Outrage Framing",
+      false_certainty: "False Certainty",
+      tribal_polarization: "Us-vs-Them Polarization",
+      urgency_panic: "Manufactured Urgency"
+    };
+    const tactic = tacticNames[biasCategory] || "Emotional Framing";
+
+    if (scaffold.hintIntensity === "zero") {
+      return {
+        tier: scaffold.tier,
+        showHint: false,
+        tactic,
+        text: "Autonomous Agency: Prebunking hints faded — verify independently."
+      };
+    }
+
+    if (scaffold.hintIntensity === "high") {
+      return {
+        tier: scaffold.tier,
+        showHint: true,
+        tactic,
+        text: `Prebunking Guide (${tactic}): Spot emotional hooks first, then check 1 primary institutional source before sharing.`
+      };
+    }
+
+    return {
+      tier: scaffold.tier,
+      showHint: true,
+      tactic,
+      text: `Prebunking Cue (${tactic}): What key evidence or trade-off is left out here?`
+    };
+  }
+
+  /**
+   * Upgrade 2b: Domain-Matched Vetted Public-Interest Anchors (WHO/NHS/OECD/IEA/EU/Pew)
+   * Returns stable official hub links ONLY when the topic matches that domain.
+   */
+  getPublicInterestAnchors(topicText = "") {
+    const t = (topicText || "").toLowerCase();
+    if (!t.trim()) return [];
+
+    const anchors = [];
+    if (/(health|vaccine|medical|disease|virus|pandemic|cancer|mental|nutrition|hospital|drug|medicine)/i.test(t)) {
+      anchors.push(
+        { name: "WHO Health Topics", org: "World Health Organization", url: "https://www.who.int/health-topics", note: "Official global public-health reference hub" },
+        { name: "NHS Health A–Z", org: "UK National Health Service", url: "https://www.nhs.uk/conditions/", note: "Evidence-based clinical guidance" }
+      );
+    }
+    if (/(ai|artificial intelligence|automation|job|jobs|labor|labour|economy|inflation|gdp|workforce|superintelligence|tech)/i.test(t)) {
+      anchors.push(
+        { name: "OECD AI & Policy Observatory", org: "OECD", url: "https://www.oecd.org/en/topics/artificial-intelligence.html", note: "Cross-country empirical & economic data" },
+        { name: "EU AI Regulatory Framework", org: "European Commission", url: "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai", note: "Official statutory governance framework" }
+      );
+    }
+    if (/(climate|energy|renewable|solar|wind|carbon|emission|grid|nuclear|warming)/i.test(t)) {
+      anchors.push(
+        { name: "IEA Energy Data & Topics", org: "International Energy Agency", url: "https://www.iea.org/topics", note: "Official global energy & grid statistics" },
+        { name: "IPCC Assessment Reports", org: "UN IPCC", url: "https://www.ipcc.ch/reports/", note: "Peer-reviewed climate science syntheses" }
+      );
+    }
+    if (anchors.length === 0 && /(election|vote|poll|policy|law|court|government|regulation|parliament|congress)/i.test(t)) {
+      anchors.push(
+        { name: "Pew Research Center", org: "Pew Research", url: "https://www.pewresearch.org/", note: "Nonpartisan public-opinion & demographic data" }
+      );
+    }
+
+    return anchors.slice(0, 2);
   }
 }
 

@@ -21,10 +21,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const btnOpenDashboard = document.getElementById("btn-open-dashboard");
   const statAgency = document.getElementById("stat-agency");
   const statDiversity = document.getElementById("stat-diversity");
+  const statDiversityHint = document.getElementById("stat-diversity-hint");
 
   const localKeys = (typeof LOCAL_AI_KEYS !== "undefined" && LOCAL_AI_KEYS) ? LOCAL_AI_KEYS : { geminiApiKey: "", groqApiKey: "" };
 
-  // Load dynamic metrics from IndexedDB
+  // Load dynamic metrics from IndexedDB / local storage
   async function loadDynamicPopupStats() {
     if (window.CogniShieldStorage && window.CogniShieldStorage.getAllSessions) {
       try {
@@ -53,16 +54,22 @@ document.addEventListener("DOMContentLoaded", async () => {
           });
 
           const avgDwell = sessions.length > 0 ? (totalDwell / sessions.length) : 0;
-          let cas = 70;
-          let entropy = 1.6;
+          let cas = 0;
+          let entropy = 0;
           if (window.CogniShieldCognitive) {
             cas = window.CogniShieldCognitive.calculateAgencyScore(avgDwell, correct, totalQuizzes, archetypes);
             entropy = window.CogniShieldCognitive.calculatePerspectiveEntropy(archetypes);
           }
           const divPct = Math.min(100, Math.round((entropy / 2.0) * 100));
+          const activeAxes = Object.values(archetypes).filter(v => v > 0).length;
 
-          if (statAgency) statAgency.textContent = cas;
+          if (statAgency) statAgency.textContent = `${cas}%`;
           if (statDiversity) statDiversity.textContent = `${divPct}%`;
+          if (statDiversityHint) statDiversityHint.textContent = `${activeAxes}/4 Viewpoints`;
+        } else {
+          if (statAgency) statAgency.textContent = "0%";
+          if (statDiversity) statDiversity.textContent = "0%";
+          if (statDiversityHint) statDiversityHint.textContent = "0 Viewpoints";
         }
       } catch (err) {
         console.warn("[CogniShield Popup] Error loading stats:", err);
@@ -183,26 +190,44 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
-  // Export Local Session Log
-  btnExport.addEventListener("click", () => {
-    const token = "CS-LOG-" + Math.random().toString(36).substring(2, 8).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+  // Export Local Session Log from real stored history
+  btnExport.addEventListener("click", async () => {
+    let logData = null;
+    if (window.CogniShieldStorage && typeof window.CogniShieldStorage.generateSessionLog === "function") {
+      try {
+        logData = await window.CogniShieldStorage.generateSessionLog("Independent Research Session");
+      } catch (_) {}
+    }
+
+    const token = (logData && logData.logId)
+      ? logData.logId
+      : "CS-LOG-" + Math.random().toString(36).substring(2, 8).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+    const audit = (logData && logData.studentAudit) || {};
+    const reviewed = Array.isArray(audit.perspectivesReviewed) ? audit.perspectivesReviewed : [];
+    const hasEmpirical = reviewed.includes("empirical");
+    const hasStatutory = reviewed.includes("statutory");
+    const hasEconomic = reviewed.includes("economic");
+    const hasEthical = reviewed.includes("socio_ethical");
+
     const certText = `
 =============================================================
 🛡️ COGNISHIELD LOCAL SESSION LOG
-Notice: On-device reflection log. Not a university credential.
+Notice: ${(logData && logData.notice) || "On-device reflection log. Not a university credential."}
 =============================================================
 Session Token      : ${token}
-Timestamp          : ${new Date().toISOString()}
-Session Status     : MULTI-PERSPECTIVE EXPLORATION
-Cognitive Habit    : 78 / 100 (Reflection Scrutiny Active)
+Timestamp          : ${(logData && logData.timestamp) || new Date().toISOString()}
+Session Status     : ${reviewed.length > 1 ? "MULTI-PERSPECTIVE EXPLORATION" : (reviewed.length === 1 ? "SINGLE-PERSPECTIVE SESSION" : "AWAITING READING HISTORY")}
+Cognitive Habit    : ${audit.cognitiveAgencyRating || "0 / 100"}
+Reflections Logged : ${audit.socraticReflectionsCompleted ?? 0}
 
 Epistemic Archetypes Engaged:
-[x] Empirical Data & Research
-[x] Statutory & Regulatory Frameworks
-[x] Macroeconomic & Structural Context
+[${hasEmpirical ? "x" : " "}] Empirical Data & Research
+[${hasStatutory ? "x" : " "}] Statutory & Regulatory Frameworks
+[${hasEconomic ? "x" : " "}] Macroeconomic & Structural Context
+[${hasEthical ? "x" : " "}] Socio-Ethical & Human Impact
 
 Privacy & On-Device Storage:
-100% Client-Side Local Execution (No Account, No Cloud Tracking).
+${audit.privacyStatus || "100% On-Device Local Audit (Zero Cloud Tracking)"}
 =============================================================
 `.trim();
 

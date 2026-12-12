@@ -32,8 +32,9 @@ class HUDOverlayController {
     this.badgeEl = null;
     this.modalEl = null;
     this.currentData = null;
+    this.currentSpiral = null;
     this.startTime = Date.now();
-    this.currentAgency = 74;
+    this.currentAgency = 0;
     this.hasCelebrated = false;
     this.currentTab = "quick";
     this.currentTheme = "light";
@@ -89,7 +90,7 @@ class HUDOverlayController {
               <div class="cognishield-header-actions">
                 <div class="cognishield-agency-pill" id="cognishield-agency-pill" title="Daily Cognitive Focus Score">
                   <span class="agency-ring-icon">${COGNISHIELD_ICONS.brain}</span>
-                  <span class="agency-score-num" id="cognishield-agency-val">74%</span>
+                  <span class="agency-score-num" id="cognishield-agency-val">--</span>
                 </div>
                 <button class="cognishield-header-btn" id="cognishield-calm-btn" title="Calm Mode: De-sensationalize page (strip outrage framing)">${COGNISHIELD_ICONS.calm}</button>
                 <button class="cognishield-header-btn" id="cognishield-theme-btn" title="Toggle Light / Dark Theme">${this.currentTheme === 'dark' ? COGNISHIELD_ICONS.moon : COGNISHIELD_ICONS.sun}</button>
@@ -130,6 +131,7 @@ class HUDOverlayController {
     `;
 
     target.appendChild(this.container);
+    this.syncAgencyScore();
 
     // Event listeners & Draggable floating trigger
     const triggerBtn = document.getElementById("cognishield-trigger-btn");
@@ -442,11 +444,29 @@ class HUDOverlayController {
     }
   }
 
+  async syncAgencyScore() {
+    let realScore = 0;
+    if (window.CogniShieldStorage && typeof window.CogniShieldStorage.getWeeklyStats === "function") {
+      try {
+        const stats = await window.CogniShieldStorage.getWeeklyStats();
+        if (stats && stats.totalScans > 0 && typeof stats.agencyScore === "number") {
+          realScore = stats.agencyScore;
+        }
+      } catch (_) {}
+    }
+    this.currentAgency = Math.max(0, Math.min(100, Math.round(realScore)));
+    const agencyVal = document.getElementById("cognishield-agency-val");
+    if (agencyVal) {
+      agencyVal.textContent = `${this.currentAgency}%`;
+    }
+    return this.currentAgency;
+  }
+
   /**
    * Animated Cognitive Agency Score reward loop (Fitness Tracker Vibe)
    */
   celebrateAgencyGain(pts = 5, reason = "Critical Reflection") {
-    this.currentAgency = Math.min(100, (this.currentAgency || 74) + pts);
+    this.currentAgency = Math.min(100, (this.currentAgency || 0) + pts);
     const agencyVal = document.getElementById("cognishield-agency-val");
     const agencyPill = document.getElementById("cognishield-agency-pill");
 
@@ -547,6 +567,23 @@ class HUDOverlayController {
   /**
    * Loads dialectic dossier into the modal card with dynamic readings & progressive disclosure
    */
+  updateSpiralAlert(spiral) {
+    this.currentSpiral = spiral && spiral.isSpiral ? spiral : null;
+    const banner = document.getElementById("cognishield-spiral-banner");
+    if (!banner) return;
+
+    if (this.currentSpiral) {
+      banner.style.display = "flex";
+      const textEl = banner.querySelector(".cognishield-spiral-text");
+      if (textEl) textEl.textContent = this.currentSpiral.summary;
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  /**
+   * Loads a content dossier into the HUD and renders Stepped Friction UI.
+   */
   loadDossier(data, categoryCounts = {}, meta = {}) {
     this.currentData = data;
     const body = document.getElementById("cognishield-modal-body");
@@ -588,23 +625,12 @@ class HUDOverlayController {
     const meterColor = intensityNum >= 7 ? "#EF4444" : (intensityNum >= 4 ? "#F59E0B" : "#10B981");
     const meterLabel = intensityNum >= 7 ? "High Emotional Heat" : (intensityNum >= 4 ? "Moderate Sensationalism" : (intensityNum > 0 ? "Calm & Informative" : "Neutral & Factual"));
 
-    // Dynamic Bias match counts (from live DOM highlighter or fallback from dossier)
-    let cOutrage = categoryCounts.outrage_anger !== undefined ? categoryCounts.outrage_anger : 0;
-    let cCertainty = categoryCounts.false_certainty !== undefined ? categoryCounts.false_certainty : 0;
-    let cTribal = categoryCounts.tribal_polarization !== undefined ? categoryCounts.tribal_polarization : 0;
-    let cUrgency = categoryCounts.urgency_panic !== undefined ? categoryCounts.urgency_panic : 0;
-
+    // Dynamic Bias match counts strictly from real regex scan (never fabricated)
+    const cOutrage = categoryCounts.outrage_anger !== undefined ? categoryCounts.outrage_anger : 0;
+    const cCertainty = categoryCounts.false_certainty !== undefined ? categoryCounts.false_certainty : 0;
+    const cTribal = categoryCounts.tribal_polarization !== undefined ? categoryCounts.tribal_polarization : 0;
+    const cUrgency = categoryCounts.urgency_panic !== undefined ? categoryCounts.urgency_panic : 0;
     const totalMatches = cOutrage + cCertainty + cTribal + cUrgency;
-    if (totalMatches === 0 && intensityNum >= 3.5) {
-      if (intensityNum >= 6) {
-        cOutrage = Math.max(1, Math.floor(intensityNum / 3));
-        cUrgency = 1;
-        cCertainty = 1;
-      } else {
-        cCertainty = 1;
-        cTribal = 1;
-      }
-    }
 
     // 2. Dynamic Missing Perspectives / The Other Side
     // Only use real perspectives from the dossier; never show generic static placeholders.
@@ -618,16 +644,18 @@ class HUDOverlayController {
       tabBadge.textContent = perspectives.length;
     }
 
-    // Dynamic concentric SVG rings configuration
+    // Dynamic concentric SVG rings proportional to found perspectives
     const ringConfigs = [
-      { r: 40, circ: 251.2, color: "#06B6D4", defaultPct: 75, dotClass: "dot-cyan" },
-      { r: 30, circ: 188.5, color: "#F97316", defaultPct: 55, dotClass: "dot-orange" },
-      { r: 20, circ: 125.6, color: "#FBBF24", defaultPct: 45, dotClass: "dot-yellow" }
+      { r: 40, circ: 251.2, color: "#06B6D4", dotClass: "dot-cyan" },
+      { r: 30, circ: 188.5, color: "#F97316", dotClass: "dot-orange" },
+      { r: 20, circ: 125.6, color: "#FBBF24", dotClass: "dot-yellow" }
     ];
 
+    const slicePct = perspectives.length > 0 ? Math.max(25, Math.min(85, Math.round(100 / Math.min(3, perspectives.length)))) : 0;
     const computedRings = perspectives.slice(0, 3).map((p, idx) => {
       const cfg = ringConfigs[idx] || ringConfigs[0];
-      const pct = cfg.defaultPct;
+      const summaryLen = (p.summary || p.argument || "").length;
+      const pct = Math.min(90, Math.max(30, slicePct + Math.min(20, Math.round(summaryLen / 20))));
       const offset = (cfg.circ * (1 - (pct / 100))).toFixed(1);
       return {
         r: cfg.r,
@@ -681,12 +709,34 @@ class HUDOverlayController {
       explanation: "Sensational rhetoric bypasses rational scrutiny by triggering fast instinctive reactions. Always check the primary evidence."
     };
 
+    const prebunk = (window.CogniShieldCognitive && typeof window.CogniShieldCognitive.getPrebunkingPrompt === "function")
+      ? window.CogniShieldCognitive.getPrebunkingPrompt(data.bias_category || "outrage_anger", this.currentAgency)
+      : null;
+
+    const spiralHtml = `
+      <div class="cognishield-spiral-banner" id="cognishield-spiral-banner" style="display: ${this.currentSpiral && this.currentSpiral.isSpiral ? 'flex' : 'none'};">
+        <div class="cognishield-spiral-body">
+          <span class="cognishield-spiral-badge">SESSION SPIRAL DETECTED</span>
+          <span class="cognishield-spiral-text">${this.currentSpiral ? this.currentSpiral.summary : ''}</span>
+        </div>
+        <button class="cognishield-spiral-btn" id="btn-spiral-calm" type="button">Calm Mode</button>
+      </div>
+    `;
+
+    const prebunkHtml = prebunk ? `
+      <div class="cognishield-prebunk-bar ${prebunk.showHint ? '' : 'faded'}">
+        <span class="cognishield-prebunk-tier">${prebunk.tier}</span>
+        <span class="cognishield-prebunk-text">${prebunk.text}</span>
+      </div>
+    ` : "";
+
     body.innerHTML = `
       <!-- Active Topic Bar -->
       <div class="cognishield-topic-banner">
         <span class="cognishield-topic-tag">TOPIC UNDER ANALYSIS</span>
         <div class="cognishield-topic-title">${data.contextTitle || data.title || "Live Web Analysis"}</div>
       </div>
+      ${spiralHtml}
 
       <!-- TAB 1: QUICK CHECK (Direct Text Splash) -->
       <div id="cognishield-tab-quick" class="cognishield-tab-view active">
@@ -740,7 +790,12 @@ class HUDOverlayController {
                 <span class="chip-badge">${cTribal}</span> Us vs. Them Division
               </span>
             ` : ""}
-            ${totalMatches === 0 ? `
+            ${totalMatches === 0 && intensityNum >= 3.5 ? `
+              <span class="cognishield-chip chip-yellow">
+                Tone Signal: AI flagged emotional framing (no exact keyword triggers)
+              </span>
+            ` : ""}
+            ${totalMatches === 0 && intensityNum < 3.5 ? `
               <span class="cognishield-chip chip-green" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: #047857;">
                 ✓ Low Emotional Distortion
               </span>
@@ -761,6 +816,7 @@ class HUDOverlayController {
           <div class="cognishield-direct-hint">
             Take 12 seconds to pause before amplifying, forwarding, or reacting.
           </div>
+          ${prebunkHtml}
 
           <div class="cognishield-socratic-quote">
             “${(data.socratic_dialogue && data.socratic_dialogue[0]) || 'What important facts might this headline leave out to get more clicks?'}”
@@ -934,6 +990,15 @@ class HUDOverlayController {
     if (btnDismiss) {
       btnDismiss.addEventListener("click", () => {
         this.closeModal();
+      });
+    }
+
+    const btnSpiralCalm = body.querySelector("#btn-spiral-calm");
+    if (btnSpiralCalm) {
+      btnSpiralCalm.addEventListener("click", () => {
+        if (window.CogniShieldHighlighter && typeof window.CogniShieldHighlighter.setCalmMode === "function") {
+          window.CogniShieldHighlighter.setCalmMode(true);
+        }
       });
     }
 

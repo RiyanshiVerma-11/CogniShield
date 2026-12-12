@@ -190,19 +190,36 @@ class FlipFeedController {
         window.CogniShieldHUD.triggerRewardAnimation();
       }
 
+      const detectedLang = (window.CogniShieldRegex && typeof window.CogniShieldRegex.detectLanguage === "function")
+        ? window.CogniShieldRegex.detectLanguage(this.currentVideoTitle)
+        : "en";
+      const realArchetypes = (this.currentData && Array.isArray(this.currentData.recommendations) && this.currentData.recommendations.length > 0)
+        ? Array.from(new Set(this.currentData.recommendations.map(r => {
+            const a = (r.archetype || "").toLowerCase();
+            if (a.includes("econ") || a.includes("trade")) return "Economic";
+            if (a.includes("statut") || a.includes("regulat")) return "Statutory";
+            if (a.includes("ethic") || a.includes("hist")) return "Socio-Ethical";
+            return "Empirical";
+          })))
+        : ["Empirical"];
+
+      const dynamicTier = (window.CogniShieldCognitive && typeof window.CogniShieldCognitive.getScaffoldingLevel === "function")
+        ? window.CogniShieldCognitive.getScaffoldingLevel(window.CogniShieldHUD ? window.CogniShieldHUD.currentAgency : 0).tier
+        : "Full Scaffolding";
+
       const flipSession = {
         title: `Flipped Feed: ${this.currentVideoTitle}`,
         domain: "youtube.com",
         platform: "YouTube",
-        detectedLang: "en",
+        detectedLang,
         biasCategory: this.currentData ? this.currentData.detectedBias : "neutral",
         emotionalIntensity: (this.currentData && typeof this.currentData.intensityScore === "number") ? this.currentData.intensityScore : 0,
-        scaffoldingTier: "Autonomous Agency",
-        dwellSeconds: 5,
+        scaffoldingTier: dynamicTier,
+        dwellSeconds: 1,
         quizAnswered: false,
         quizCorrect: false,
-        epistemicArchetypes: ["Empirical", "Statutory", "Economic"],
-        perspectivesCount: (this.currentData && this.currentData.recommendations) ? this.currentData.recommendations.length : 3,
+        epistemicArchetypes: realArchetypes,
+        perspectivesCount: (this.currentData && this.currentData.recommendations) ? this.currentData.recommendations.length : 0,
         timestamp: Date.now()
       };
 
@@ -244,65 +261,23 @@ class FlipFeedController {
   render() {
     if (!this.container) return;
 
-    const fallbackRecommendations = [
-        {
-          title: "Empirical Labor Census: How AI Augments Workers",
-          source: "OECD Economics Review",
-          archetype: "Empirical Baseline",
-          duration: "14 min",
-          badge: "Institutional Study (Search Suggestion)",
-          rationale: "Rebuts single-sided claims with empirical workforce data across 32 nations.",
-          searchUrl: "https://www.youtube.com/results?search_query=OECD+AI+labor+market+empirical+study"
-        },
-        {
-          title: "The Direct Counter-Argument: Why AI Won't Replace Programmers",
-          source: "MIT Technology Review",
-          archetype: "Direct Counter-Thesis",
-          duration: "18 min",
-          badge: "Counter-Thesis",
-          rationale: "Explores why software development is about architecture and system verification, not rote code.",
-          searchUrl: "https://www.youtube.com/results?search_query=why+AI+wont+replace+software+engineers+programmers"
-        },
-        {
-          title: "The Positive Economic Upsides: How New Tech Industries Are Created",
-          source: "Bloomberg Technology",
-          archetype: "Systemic Trade-Offs",
-          duration: "16 min",
-          badge: "Opportunity Analysis",
-          rationale: "Highlights economic opportunities and novel roles created by automated tooling.",
-          searchUrl: "https://www.youtube.com/results?search_query=how+AI+is+creating+new+jobs+economic+boom"
-        },
-        {
-          title: "EU AI Act Explained: Strict Human Deployer Liability",
-          source: "European Law Review",
-          archetype: "Regulatory Framework",
-          duration: "15 min",
-          badge: "Statutory Governance",
-          rationale: "Explains how European and global statutory frameworks enforce human accountability.",
-          searchUrl: "https://www.youtube.com/results?search_query=EU+AI+Act+regulations+deployer+liability+explained"
-        },
-        {
-          title: "Historical Precedents: What Happened During Past Automation Revolutions",
-          source: "Stanford History & Innovation",
-          archetype: "Historical Precedent",
-          duration: "20 min",
-          badge: "Historical Context",
-          rationale: "Compares current algorithmic anxiety to the introduction of personal computers in the 1980s.",
-          searchUrl: "https://www.youtube.com/results?search_query=history+of+automation+fear+computer+revolution+lessons"
-        }
-      ];
+    const dynamicFallback = (!this.currentData && window.CogniShieldCognitive && typeof window.CogniShieldCognitive.generateCounterPerspectiveFeed === "function")
+      ? window.CogniShieldCognitive.generateCounterPerspectiveFeed(
+          { title: this.currentVideoTitle || document.title || "Current Video" },
+          null,
+          window.CogniShieldOffline
+        )
+      : null;
 
     const data = Object.assign({
       activeVideoTitle: this.currentVideoTitle || "Current Video",
-      detectedBias: "outrage_anger",
+      detectedBias: "algorithmic_echo",
       sourcePerspective: "Dominant Algorithmic Narrative",
-      counterStance: "Empirical Multi-Perspective Scrutiny",
-      recommendations: fallbackRecommendations
-    }, this.currentData || {});
+      counterStance: "Multi-Perspective Scrutiny",
+      recommendations: []
+    }, this.currentData || dynamicFallback || {});
 
-    const recommendations = Array.isArray(data.recommendations) && data.recommendations.length > 0
-      ? data.recommendations
-      : fallbackRecommendations;
+    const recommendations = Array.isArray(data.recommendations) ? data.recommendations : [];
 
     if (!this.isFlipped) {
       // -------------------------------------------------------------
@@ -386,7 +361,7 @@ class FlipFeedController {
               <a href="${rec.searchUrl}" target="_blank" class="cognishield-rec-title" title="${rec.isRealWatchUrl ? 'Watch this counter-perspective video on YouTube' : 'Search for this perspective on YouTube'}">
                 ${rec.title}
               </a>
-              <span class="cognishield-rec-duration">${rec.duration || "15 min"}</span>
+              ${rec.duration ? `<span class="cognishield-rec-duration">${rec.duration}</span>` : ""}
             </div>
             <div class="cognishield-rec-source-row">
               <span class="cognishield-rec-source">${rec.source}</span>
@@ -403,6 +378,25 @@ class FlipFeedController {
           </div>
         </div>
       `).join("");
+
+      const anchors = Array.isArray(data.publicInterestAnchors) && data.publicInterestAnchors.length > 0
+        ? data.publicInterestAnchors
+        : ((window.CogniShieldCognitive && typeof window.CogniShieldCognitive.getPublicInterestAnchors === "function")
+          ? window.CogniShieldCognitive.getPublicInterestAnchors(this.currentVideoTitle || data.activeVideoTitle || "")
+          : []);
+
+      const anchorsHtml = anchors.length > 0 ? `
+        <div class="cognishield-anchors-box">
+          <div class="cognishield-anchors-title">Primary Public-Interest Anchors (Non-Algorithmic)</div>
+          <div class="cognishield-anchors-list">
+            ${anchors.map(a => `
+              <a href="${a.url}" target="_blank" rel="noopener noreferrer" class="cognishield-anchor-pill" title="${a.note}">
+                <strong>${a.org}</strong>: ${a.name} ↗
+              </a>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
 
       this.container.innerHTML = `
         <div class="cognishield-flip-card-active">
@@ -454,6 +448,7 @@ class FlipFeedController {
           </div>
 
           <!-- Counter-Perspective Recommendations Stack -->
+          ${anchorsHtml}
           <div class="cognishield-recs-stack">
             ${recsHtml}
           </div>
