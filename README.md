@@ -158,7 +158,8 @@ All 54 unit tests pass deterministically and exit cleanly.
    * *Opportunity / Inverted Valence Upsides*
    * *Statutory / Regulatory Governance*
    * *Historical Precedent*
-6. Confirm the **+5 Agency Points** reward banner and sound trigger in real time.
+   * Plus **Primary Public-Interest Anchors** (WHO / NHS / OECD / IEA / IPCC / European Commission / Pew Research) when the topic matches those domains.
+6. Confirm the **+5 Agency Points** reward banner triggers in real time.
 
 #### B. In-DOM Interactive Heatmap, Calm Mode & Spiral Detection
 1. Open any YouTube Watch/Shorts video, news article, or social thread (X/Twitter, Reddit).
@@ -166,10 +167,10 @@ All 54 unit tests pass deterministically and exit cleanly.
 3. Click any highlighted phrase to inspect *why* it triggers System 1 alongside a neutral, fact-only rewrite, or toggle **Calm Mode** in the HUD header to de-sensationalize the page.
 4. Engage with the fading prebunking cue, 12-second reflection timer, and Socratic challenge—and visit 3+ high-arousal pages within 30 minutes to test the **Session Spiral Detected** alert.
 
-#### C. Cognitive Health Dashboard & Integrity Certificate
+#### C. Cognitive Health Dashboard & Real-Data Session Log
 1. Click the CogniShield toolbar icon or open `src/dashboard/dashboard.html` in browser.
-2. Verify the **Cognitive Agency Score (CAS)**, **System 1 vs 2 Scrutiny Ratio**, and **Shannon Entropy** metrics render correctly.
-3. Click **"Export Local Session Log"** to generate an on-device plain-text record of user inquiry.
+2. Verify the **Cognitive Agency Score (CAS)**, **System 1 vs 2 Scrutiny Ratio**, and **Shannon Entropy** reflect real stored sessions (`--` / `0` when history is empty; use the **Sample Data** toggle only for preview).
+3. Click **"Export Local Session Log"** (in Dashboard or Popup) to generate an on-device plain-text record of real user inquiry.
 
 #### D. Hamburg Stage Resilience Test (100% Offline Mode)
 1. Turn off your Wi-Fi completely (or toggle `forceDemoMode: true` in `keys.local.js`).
@@ -196,7 +197,7 @@ All 54 unit tests pass deterministically and exit cleanly.
 To ensure stage uptime during presentations:
 
 * **Tier 0: Pure Client-Side Trilingual Regex (0ms, 100% Offline):** Instant in-browser scan across English, German, and French emotional manipulation patterns.
-* **Tier 1: Deterministic Offline Demo Cache (0ms, 0 Network Overhead):** Pre-cached stage dossiers (`ai_education` and `energy_transition`).
+* **Tier 1: Deterministic Offline Demo Cache (0ms, 0 Network Overhead):** Pre-cached topic dossiers (`politics_elections`, `ai_ethics_governance`, `ai_education`, `energy_transition`) plus dynamic topic synthesis (`dynamic_universal`).
 * **Tier 2: Serverless Micro-JSON Cloud Inference (<0.3s Latency):** Gemini Flash & Groq returning structured counter-perspectives with on-device Zero-PII sanitization.
 
 ---
@@ -225,12 +226,14 @@ $$\text{Habit Score}(t) = \left[ 0.40 \cdot \min\left(1, \frac{\Delta t_{\text{d
 
 ```
 CogniShield/
+├── .github/workflows/test.yml        # Automated CI test workflow (Node 20)
 ├── manifest.json                     # Chrome/Brave Manifest V3 configuration
 ├── package.json                      # Project metadata & npm test command
 ├── LICENSE                           # Apache 2.0 Open Source License
 ├── .env.example                      # Template for local environment variables
 ├── .gitignore                        # Git ignore (protects .env, *.local.js, PPTs)
 ├── README.md                         # Complete project documentation & setup guide
+├── PITCH.md                          # Pitch deck structure & narrative
 ├── IMPLEMENTATION_PLAN.md            # Sprint roadmap & evaluation alignment
 ├── JURY_DEFENSE_QA.md                # 10 bulletproof Q&A defenses for the jury
 ├── src/
@@ -240,14 +243,14 @@ CogniShield/
 │   ├── dashboard/                    # Executive Cognitive Health & Due-Diligence Studio
 │   │   ├── dashboard.html            # Interactive analytics portal
 │   │   ├── dashboard.css             # High-contrast cyber-HUD styling
-│   │   └── dashboard.js              # Real-time analytics, entropy & certificate export
+│   │   └── dashboard.js              # Real-time analytics, entropy & session log export
 │   ├── shared/
 │   │   ├── cognitive-engine.js       # CAS math, Shannon entropy, spiral detection, fading prebunking & public anchors
 │   │   ├── offline-cache.js          # Deterministic pre-cached dossiers + dynamic topic fallback
 │   │   ├── local-storage.js          # On-device IndexedDB + chrome.storage store & Zero-PII sanitizer
 │   │   └── regex-trilingual.js       # Trilingual (EN/DE/FR) zero-watt manipulation scanner
 │   ├── content/
-│   │   ├── scrapers/                 # YouTube (Watch & Shorts), Twitter/X, Reddit & News DOM scrapers
+│   │   ├── scrapers/                 # youtube-scraper.js (Watch & Shorts), twitter-scraper.js, reddit-scraper.js, news-scraper.js
 │   │   ├── content-main.js           # Multi-platform content coordinator & spiral check trigger
 │   │   ├── heatmap-highlighter.js    # Interactive click-to-inspect System 1 popover & Calm Mode
 │   │   ├── hud-overlay.js            # Floating HUD, 12s pause, fading prebunking & spiral banner
@@ -258,6 +261,7 @@ CogniShield/
 │   │   └── api-bridge.js             # Dual Gemini 2.5 & Groq LLM orchestration
 │   └── popup/
 │       ├── popup.html                # Extension toolbar popup interface
+│       ├── popup.css                 # Extension toolbar popup styles
 │       └── popup.js                  # Mode switcher (Zen vs Trainer), live stats & session log export
 ├── assets/
 │   ├── icons/                        # Extension shield icons (16, 48, 128 px)
