@@ -62,12 +62,13 @@ Highlighted in DOM         Dilemma Question        Friction Countdown          S
 ```
 
 ### 1. Spot (0ms, On-Device)
-- Reads on-screen subtitles and metadata right in the browser.
-- Pinpoints high-arousal rhetoric (outrage verbs, false certainty, tribal us-vs-them).
+- Reads on-screen subtitles (`captionTracks` / ARIA DOM) and metadata across YouTube Watch, YouTube Shorts, X, Reddit, and Web News right in the browser.
+- Pinpoints high-arousal rhetoric (outrage verbs, false certainty, tribal us-vs-them, urgency panic) and tracks **30-minute session-level cognitive spirals** across consecutive pages.
+- Clicking any highlighted trigger reveals *why* it hijacks System 1 + a neutral, fact-only rewrite (**Calm Mode** toggle to de-sensationalize the page).
 - Displays subtle ambient temperature indicator (Green / Amber / Red).
 
-### 2. Ask (Immediate Cognitive Hook)
-- Surfaces one pointed Socratic question from a calibrated local bank:  
+### 2. Ask (Immediate Cognitive Hook + Fading Prebunking)
+- Surfaces a Vygotskian **Fading Prebunking** cue (full tactic guide for novices, minimal cue for intermediates, faded out as user agency matures) plus one pointed Socratic question:  
   *“What concrete evidence remains if all emotional adjectives are removed?”*
 
 ### 3. Wait (The 12-Second Enforced Pause)
@@ -75,9 +76,9 @@ Highlighted in DOM         Dilemma Question        Friction Countdown          S
 - The action button is physically disabled with a live countdown: `Pause 12s to Reflect...`
 - The user is never trapped: they can scroll away or read the original video at any time, but amplification tools require deliberation.
 
-### 4. Flip (The Other Side)
-- After 12 seconds, the button unlocks: `See Other Perspectives (3) ➔`
-- Replaces algorithmic rabbit holes with counter-perspective search queries across empirical, statutory, and economic viewpoints.
+### 4. Flip (The Other Side + Public-Interest Anchors)
+- After 12 seconds, the button unlocks: `See Other Perspectives ➔`
+- Replaces algorithmic rabbit holes with balanced counter-perspective search queries across empirical, statutory, and economic viewpoints, grounded by **domain-matched public-interest hubs** (WHO, NHS, OECD, IEA, IPCC, European Commission, Pew Research) whenever relevant.
 
 ---
 
@@ -141,20 +142,21 @@ Highlighted in DOM         Dilemma Question        Friction Countdown          S
 
 *A fail-safe live stage sequence that cannot crash even if venue Wi-Fi dies completely:*
 
-### 0:00 – 0:25: The Outrage Clip (Stage Pack Video 1)
+### 0:00 – 0:25: The Outrage Clip & Calm Mode (Stage Pack Video 1)
 - **Input:** YouTube video — *"AI in Higher Education: Students Turning into Passive Sheep"*
-- **Live Behavior:** Ambient HUD glows red (Heat 7.8/10). Highlights emotional phrases: *"destroying education"*, *"cheating epidemic"*.
-- **The Intervention:** User clicks CogniShield. 
-  - Socratic Question appears: *“Is the real issue the AI tool itself, or testing methods that rely on memorizing information?”*
+- **Live Behavior:** Ambient HUD glows red. Highlights emotional phrases: *"destroying education"*, *"cheating epidemic"*. Clicking any highlight reveals *why* it triggers System 1 + its neutral rewrite; toggling **Calm Mode** de-sensationalizes the page cleanly.
+- **The Intervention:** User opens CogniShield. 
+  - Fading Prebunking cue + Socratic Question appear: *“Is the real issue the AI tool itself, or testing methods that rely on memorizing information?”*
   - Action button displays: `Pause 12s to Reflect...` with real live countdown.
 
-### 0:25 – 0:50: The Flip & Counter-Perspective
-- **Live Behavior:** At 0 seconds, button turns green: `See Other Perspectives (3) ➔`.
+### 0:25 – 0:50: The Flip, Public Anchors & Spiral Detection
+- **Live Behavior:** At 0 seconds, button turns green: `See Other Perspectives ➔`.
 - User clicks "Flip the Feed":
-  - Algorithmic related videos are replaced by 3 balanced search queries:
+  - Algorithmic related videos are replaced by balanced search queries **plus domain-matched Primary Public-Interest Anchors** (e.g., OECD AI Observatory & EU AI Regulatory Framework):
     1. OECD Future of Work: Empirical knowledge labor census.
     2. Stanford HAI: Socratic AI interlocutors vs passive summarization.
     3. Harvard EdTech: Evaluating reasoning over static essays.
+  - Across 3+ consecutive high-heat videos/Shorts within 30 minutes, the **Session Spiral Detected** alert surfaces to break the rabbit hole.
   - User clicks `Explore ↗`: opens YouTube search with zero censorship of the original.
 
 ### 0:50 – 1:15: The Negative Control (The Calm Article That Must NOT Light Up)

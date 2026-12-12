@@ -9,9 +9,9 @@
 **Honest Answer:**
 > *"That is the central risk of the Cognitive stream, and CogniShield is designed around one strict policy: **we never give the user the 'correct' opinion.**
 > 
-> 1. **Socratic Questions, Not AI Conclusions:** The engine does not say 'this post is false'. It asks one calibrated question: *'What concrete evidence remains if loaded adjectives are removed?'*
-> 2. **12 Seconds of Friction:** We don't automate decision-making; we enforce a 12-second pause before action buttons become active. The goal is to activate the user's analytical reflection, not outsource their judgment to a chatbot.
-> 3. **Search Suggestions, Not Verified Truths:** Counter-recommendations provide balanced search queries across alternative viewpoints. The student still searches, reads, and decides for themselves."*
+> 1. **Socratic Questions & Fading Prebunking:** The engine does not say 'this post is false'. It asks a calibrated Socratic question and shows a Vygotskian prebunking cue (`getPrebunkingPrompt`) that automatically fades away once the user's Cognitive Agency Score matures (>75).
+> 2. **12 Seconds of Friction & Interactive Calm Mode:** We enforce a 12-second pause before action buttons become active, and let users click any flagged trigger in **Calm Mode** to see *why* it triggers System 1 alongside a neutral, fact-only rewrite.
+> 3. **Search Suggestions + Vetted Public-Interest Anchors:** Counter-recommendations provide balanced YouTube search queries paired with domain-matched official hubs (WHO, NHS, OECD, IEA, IPCC, EU, Pew) when relevant—never telling the user what conclusion to believe."*
 
 ---
 
@@ -43,10 +43,11 @@
 ### Q4: "How is CogniShield fundamentally different from fact-checking tools or browser blockers?"
 
 **Honest Answer:**
-> *"Traditional tools have two major limitations:
+> *"Traditional tools and news aggregators (like Ground News or fact-checkers) evaluate one isolated headline at a time or declare truth/falsehood:*
 > 
-> 1. **They Censor or Block:** Browser blockers and safety extensions downrank, hide, or ban content. CogniShield has a strict rule: **never block, ban, or delete the original post.** The user can always watch and read the original.
-> 2. **They Act as Fact Arbiters:** Fact-checking plugins tell you what is true and what is false. CogniShield does not declare truth; it detects manipulation techniques (urgency, emotional arousal, tribal framing) and provides 12 seconds of friction so the human can evaluate the claim before forwarding."*
+> 1. **Zero Censorship:** Browser blockers and safety extensions downrank, hide, or ban content. CogniShield has a strict rule: **never block, ban, or delete the original post.**
+> 2. **Session-Level Spiral Detection:** Algorithms radicalize across sequences of videos, not single articles. CogniShield tracks 30-minute browsing streaks across pages (`detectCognitiveSpiral`) and alerts the user when 3+ consecutive high-arousal or single-bias items narrow their feed.
+> 3. **Point-of-Consumption Calm Mode & Friction:** Instead of passive ratings, users can click any trigger on YouTube (Watch & Shorts), X, Reddit, or news to inspect the System 1 hook, toggle Calm Mode to de-sensationalize the page, and reflect for 12 seconds before amplifying."*
 
 ---
 
@@ -89,11 +90,12 @@
 ### Q8: "What happens when YouTube updates its layout or video captions are disabled?"
 
 **Honest Answer:**
-> *"We admit our current architectural boundary honestly:
+> *"We state our architecture and current boundaries honestly:*
 > 
-> - **Current Status:** Our Tier A network intercept is an API stub and is not currently wired to intercept internal `timedtext` network packets.
-> - **Working Scrapers:** We rely on on-screen accessibility captions (which platforms cannot easily remove due to accessibility standards) and high-value semantic metadata (video title, description, and top pinned comments).
-> - **Fallback:** If captions are absent, CogniShield analyzes the title and description, and matches against our topic heuristics."*
+> - **Tier A (`captionTracks` JSON3):** `youtube-scraper.js` parses `ytInitialPlayerResponse` `captionTracks` on Watch pages—and performs a same-origin Watch fetch fallback on `/shorts/<id>` SPA routes—to retrieve real transcript text without streaming video frames.
+> - **Tier B (Accessibility DOM):** Falls back to on-screen accessibility captions (`ytd-transcript-segment-renderer`, `.ytp-caption-window-bottom`).
+> - **Tier C (Semantic Metadata):** Falls back to video title (explicitly excluding Shorts comments drawer headings), description, and pinned comments when captions are disabled.
+> - **Honest Limitation:** Because YouTube is a dynamic SPA, layout or player-response schema updates can still affect selectors and require ongoing maintenance."*
 
 ---
 

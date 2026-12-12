@@ -178,10 +178,10 @@ Before any optional cloud LLM fallback, our client sanitizer strips URLs, user h
 │
 ├── src/
 │   ├── shared/
-│   │   ├── regex-detector.js         # Client-side manipulation dictionary (EN, DE, FR)
-│   │   ├── cognitive-engine.js       # CAS mathematical formulas & Flip-Feed synthesis
-│   │   ├── offline-cache.js          # Fail-safe pre-cached dossiers (Energy, AI, Economy)
-│   │   └── local-storage.js          # Privacy-first IndexedDB wrapper + Zero-PII Sanitizer
+│   │   ├── regex-trilingual.js       # Client-side manipulation dictionary (EN, DE, FR)
+│   │   ├── cognitive-engine.js       # CAS math, spiral detector, fading prebunking & public anchors
+│   │   ├── offline-cache.js          # Fail-safe pre-cached dossiers + dynamic topic fallback
+│   │   └── local-storage.js          # Privacy-first IndexedDB + chrome.storage wrapper + Zero-PII Sanitizer
 │   │
 │   ├── background/
 │   │   ├── service-worker.js         # Tab listener, dwell-time tracker, lifecycle manager
@@ -213,7 +213,7 @@ Before any optional cloud LLM fallback, our client sanitizer strips URLs, user h
 │   └── icons/                        # 16px, 48px, 128px shield logo icons
 │
 └── tests/
-    └── test-cognitive-engine.js      # Automated test suite (26/26 passing unit tests, 100%)
+    └── test-cognitive-engine.js      # Automated unit & white-box test suite (54/54 passing, 100%)
 ```
 
 ---
@@ -237,7 +237,7 @@ Free for individual students. Fosters organic adoption across college batches an
 │                                  5-SPRINT EXECUTION & VERIFICATION STATUS                              │
 ├───────────────────┬───────────────────┬───────────────────┬───────────────────┬────────────────────────┤
 │ SPRINT 1          │ SPRINT 2          │ SPRINT 3          │ SPRINT 4          │ SPRINT 5               │
-│ Foundation & Regex│ Scrapers & Storage│ Dual AI & Cache   │ HUD & Flip Feed   │ Full-Suite 26/26 Tests │
+│ Foundation & Regex│ Scrapers & Storage│ Dual AI & Cache   │ HUD & Flip Feed   │ Full-Suite 54/54 Tests │
 │ (100% COMPLETED)  │ (100% COMPLETED)  │ (100% COMPLETED)  │ (100% COMPLETED)  │ (VERIFIED & PASSED)    │
 └───────────────────┴───────────────────┴───────────────────┴───────────────────┴────────────────────────┘
 ```
@@ -245,12 +245,12 @@ Free for individual students. Fosters organic adoption across college batches an
 ### Verified Acceptance Criteria:
 1. ✅ **Manifest V3 Extension:** Loads unpacked in Chrome and Brave with zero errors or warnings.
 2. ✅ **YouTube In-Page "Flip the Feed":** Mounts directly above recommendations column; clicking replaces outrage videos with counter-perspective search suggestions across multiple archetypes and awards Agency Points.
-3. ✅ **Multi-Platform Scrapers:** YouTube (ARIA + metadata), News portals (BBC, Le Monde, Der Spiegel, Reuters), X/Twitter, and Reddit successfully extract context in <50ms.
-4. ✅ **Zero-Watt Regex Heatmap:** Trilingual (EN, DE, FR) emotional manipulation detection runs client-side in 0ms with zero network calls.
-5. ✅ **Dual Cloud AI Bridge:** Gemini Flash as primary LLM with automatic failover to Groq on HTTP 429 rate limit.
-6. ✅ **Stage Demo Resilience (100% Offline):** "Force Demo Cache" toggle provides instant zero-latency responses with stage pack dossiers (`ai_education` and `energy_transition`).
-7. ✅ **Academic Integrity Dashboard:** Local Session Log generation and on-device IndexedDB telemetry active.
-8. ✅ **Automated Test Suite:** 38/38 tests passing (`npm test`) covering regex, cognitive formulas, entropy, fading, neutral-news negative controls, and pilot stats.
+3. ✅ **Multi-Platform Scrapers:** YouTube Watch & Shorts (`captionTracks` + ARIA + metadata), News portals (BBC, Le Monde, Der Spiegel, Reuters), X/Twitter, and Reddit extract context dynamically.
+4. ✅ **Zero-Watt Interactive Heatmap & Calm Mode:** Trilingual (EN, DE, FR) emotional manipulation detection runs client-side in 0ms with click-to-inspect System 1 popovers and a page-wide **"De-sensationalize Page"** Calm Mode toggle.
+5. ✅ **Dual Cloud AI Bridge:** Gemini Flash as primary LLM with automatic failover to Groq on HTTP 429 rate limit, plus graceful `OFFLINE_CACHE` fallback to the Smart Local Engine.
+6. ✅ **Session Spirals, Fading Prebunking & Public Anchors:** Detects 30-min multi-page cognitive spirals, adapts prebunking hints via Vygotskian fading, and grounds Flip the Feed with domain-matched official hubs (WHO, NHS, OECD, IEA, IPCC, EU, Pew).
+7. ✅ **Honest Real-Data Dashboard & Session Log:** Local Session Log generation and on-device IndexedDB telemetry with zero hardcoded score floors (`--` / `0` when empty).
+8. ✅ **Automated Test Suite:** 54/54 tests passing (`npm test`) covering regex, cognitive formulas, entropy, fading, Calm Mode, spiral detection, public anchors, white-box integrity, neutral-news negative controls, and pilot stats.
 
 ---
 *Created for the Sopra Steria International Student Challenge 2026–2027. All rights reserved by Team CogniShield.*
