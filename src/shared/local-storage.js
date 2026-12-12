@@ -98,6 +98,7 @@ class LocalStorageManager {
       platform: sessionData.platform || this._inferPlatform(sessionData.domain),
       detectedLang: sessionData.detectedLang || "en",
       biasCategory: sessionData.biasCategory || "neutral",
+      contentRiskTopic: sessionData.contentRiskTopic || "general",
       emotionalIntensity: sessionData.emotionalIntensity || 0,
       scaffoldingTier: sessionData.scaffoldingTier || "Autonomous Agency",
       quizAnswered: sessionData.quizAnswered || false,
@@ -528,37 +529,70 @@ class LocalStorageManager {
   }
 
   /**
-   * Anonymous Pilot Evaluation Counters
+   * Returns current ISO week key (e.g. "2026-W50") without storing exact browsing timestamps.
+   */
+  _getCurrentIsoWeekKey(dateInput = Date.now()) {
+    const d = new Date(dateInput);
+    const utcDate = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const dayNum = utcDate.getUTCDay() || 7;
+    utcDate.setUTCDate(utcDate.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(utcDate.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((utcDate - yearStart) / 86400000) + 1) / 7);
+    return `${utcDate.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  }
+
+  _defaultPilotStats() {
+    return {
+      pausesStarted: 0,
+      pausesCompleted: 0,
+      flipFeedOpens: 0,
+      counterItemsClicked: 0,
+      safeExitsShown: 0,
+      safeExitsClicked: 0,
+      forwardNudgesShown: 0,
+      weekKey: this._getCurrentIsoWeekKey(),
+      weeklyTopicBuckets: {
+        fake_health_cure: 0,
+        exam_panic_rumor: 0,
+        distress_crisis_loop: 0,
+        financial_fomo: 0,
+        civic_outrage: 0
+      }
+    };
+  }
+
+  /**
+   * Anonymous Pilot Evaluation & Weather Report Counters (Counts Only - Zero PII)
    */
   async getPilotStats() {
+    const defaults = this._defaultPilotStats();
+    const normalizeStats = (raw) => {
+      const merged = Object.assign({}, defaults, raw || {});
+      const curWeek = this._getCurrentIsoWeekKey();
+      if (merged.weekKey !== curWeek) {
+        merged.weekKey = curWeek;
+        merged.weeklyTopicBuckets = Object.assign({}, defaults.weeklyTopicBuckets);
+      } else {
+        merged.weeklyTopicBuckets = Object.assign({}, defaults.weeklyTopicBuckets, (raw && raw.weeklyTopicBuckets) || {});
+      }
+      return merged;
+    };
+
     if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
       return new Promise((resolve) => {
         chrome.storage.local.get(["_cognishield_pilot_stats"], (res) => {
-          resolve(res._cognishield_pilot_stats || {
-            pausesStarted: 0,
-            pausesCompleted: 0,
-            flipFeedOpens: 0,
-            counterItemsClicked: 0
-          });
+          resolve(normalizeStats(res._cognishield_pilot_stats));
         });
       });
     }
     if (!this._memPilotStats) {
-      this._memPilotStats = {
-        pausesStarted: 0,
-        pausesCompleted: 0,
-        flipFeedOpens: 0,
-        counterItemsClicked: 0
-      };
+      this._memPilotStats = this._defaultPilotStats();
     }
+    this._memPilotStats = normalizeStats(this._memPilotStats);
     return this._memPilotStats;
   }
 
-  async recordPilotEvent(eventType) {
-    const stats = await this.getPilotStats();
-    if (stats[eventType] !== undefined) {
-      stats[eventType]++;
-    }
+  async _savePilotStats(stats) {
     if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
       await new Promise((resolve) => {
         chrome.storage.local.set({ _cognishield_pilot_stats: stats }, resolve);
@@ -570,15 +604,161 @@ class LocalStorageManager {
     return stats;
   }
 
+  async recordPilotEvent(eventType) {
+    const stats = await this.getPilotStats();
+    if (typeof stats[eventType] === "number") {
+      stats[eventType]++;
+    }
+    return this._savePilotStats(stats);
+  }
+
+  async recordTopicSpike(topicBucket) {
+    const stats = await this.getPilotStats();
+    if (stats.weeklyTopicBuckets && typeof stats.weeklyTopicBuckets[topicBucket] === "number") {
+      stats.weeklyTopicBuckets[topicBucket]++;
+    }
+    return this._savePilotStats(stats);
+  }
+
+  async getCampusSettings() {
+    const defaults = { partnerName: "", campusSupportUrl: "" };
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      return new Promise((resolve) => {
+        chrome.storage.local.get(["_cognishield_campus_settings"], (res) => {
+          resolve(Object.assign({}, defaults, res._cognishield_campus_settings || {}));
+        });
+      });
+    }
+    return Object.assign({}, defaults, this._memCampusSettings || {});
+  }
+
+  async saveCampusSettings(settings = {}) {
+    const clean = {
+      partnerName: typeof settings.partnerName === "string" ? settings.partnerName.trim().slice(0, 100) : "",
+      campusSupportUrl: (typeof settings.campusSupportUrl === "string" && /^https?:\/\/|^tel:/i.test(settings.campusSupportUrl.trim()))
+        ? settings.campusSupportUrl.trim().slice(0, 200)
+        : ""
+    };
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      await new Promise((resolve) => {
+        chrome.storage.local.set({ _cognishield_campus_settings: clean }, resolve);
+      });
+    } else {
+      this._memCampusSettings = clean;
+    }
+    this._notifyLiveChange("CAMPUS_SETTINGS_UPDATED", clean);
+    return clean;
+  }
+
+  /**
+   * Builds a strictly zero-PII anonymous Campus Weather snapshot (weekly counts only).
+   * Excludes URLs, page titles, handles, timestamps, and device identifiers.
+   */
+  async buildWeatherSnapshot(options = {}) {
+    const stats = await this.getPilotStats();
+    const campus = await this.getCampusSettings();
+    const partner = (options.partnerName && options.partnerName.trim()) || campus.partnerName || "[PARTNER_NAME]";
+    return {
+      schema: "cognishield_weather_snapshot_v1",
+      weekKey: stats.weekKey || this._getCurrentIsoWeekKey(),
+      partnerName: partner,
+      privacyGuarantee: "zero_pii_aggregate_counts_only",
+      interventions: {
+        pausesStarted: stats.pausesStarted || 0,
+        pausesCompleted: stats.pausesCompleted || 0,
+        flipFeedOpens: stats.flipFeedOpens || 0,
+        counterItemsClicked: stats.counterItemsClicked || 0,
+        safeExitsShown: stats.safeExitsShown || 0,
+        safeExitsClicked: stats.safeExitsClicked || 0,
+        forwardNudgesShown: stats.forwardNudgesShown || 0
+      },
+      topicSpikes: Object.assign({
+        fake_health_cure: 0,
+        exam_panic_rumor: 0,
+        distress_crisis_loop: 0,
+        financial_fomo: 0,
+        civic_outrage: 0
+      }, stats.weeklyTopicBuckets || {})
+    };
+  }
+
+  /**
+   * Aggregates multiple anonymous student snapshots while enforcing a k-anonymity threshold (default k >= 5)
+   * so counselors or clubs never observe individual-level spikes.
+   */
+  aggregateWeatherSnapshots(snapshots = [], options = {}) {
+    const minK = typeof options.minK === "number" ? options.minK : 5;
+    const enforceK = options.enforceKAnonymity !== false;
+    const valid = Array.isArray(snapshots)
+      ? snapshots.filter(s => s && typeof s === "object" && s.topicSpikes && s.interventions)
+      : [];
+
+    const bucketKeys = ["fake_health_cure", "exam_panic_rumor", "distress_crisis_loop", "financial_fomo", "civic_outrage"];
+    const totals = {
+      pausesStarted: 0,
+      pausesCompleted: 0,
+      flipFeedOpens: 0,
+      counterItemsClicked: 0,
+      safeExitsShown: 0,
+      safeExitsClicked: 0,
+      forwardNudgesShown: 0
+    };
+    const topicSums = {};
+    const topicParticipants = {};
+    bucketKeys.forEach(k => {
+      topicSums[k] = 0;
+      topicParticipants[k] = 0;
+    });
+
+    valid.forEach(snap => {
+      Object.keys(totals).forEach(k => {
+        totals[k] += Math.max(0, Number(snap.interventions[k]) || 0);
+      });
+      bucketKeys.forEach(k => {
+        const val = Math.max(0, Number(snap.topicSpikes[k]) || 0);
+        if (val > 0) {
+          topicSums[k] += val;
+          topicParticipants[k]++;
+        }
+      });
+    });
+
+    const topics = bucketKeys.map(k => {
+      const activeParticipants = topicParticipants[k];
+      const totalEvents = topicSums[k];
+      const suppressed = enforceK && activeParticipants > 0 && activeParticipants < minK;
+      return {
+        key: k,
+        totalEvents,
+        activeParticipants,
+        suppressed,
+        displayCount: suppressed ? null : totalEvents
+      };
+    }).sort((a, b) => b.totalEvents - a.totalEvents);
+
+    return {
+      participantCount: valid.length,
+      minK,
+      isKAnonymous: valid.length >= minK,
+      weekKey: (valid[0] && valid[0].weekKey) || this._getCurrentIsoWeekKey(),
+      interventions: totals,
+      topics
+    };
+  }
+
   async exportPilotStats() {
     const stats = await this.getPilotStats();
+    const campus = await this.getCampusSettings();
+    const partnerLine = (campus && campus.partnerName) ? campus.partnerName : "[PARTNER_NAME]";
+    const buckets = stats.weeklyTopicBuckets || {};
     return `
 =============================================================
 COGNISHIELD PILOT EVALUATION REPORT (ANONYMOUS AGGREGATE)
 =============================================================
-Partner Organization : [PARTNER_NAME]
-Pilot Cohort Size    : [PILOT_N]
-Forwards Paused      : [FORWARDS_PAUSED]
+Partner Organization : ${partnerLine}
+Pilot Cohort Size    : [PILOT_N] (Local Device Count: 1)
+Forwards Paused      : [FORWARDS_PAUSED] (Local Completed: ${stats.pausesCompleted})
+Week Key             : ${stats.weekKey || this._getCurrentIsoWeekKey()}
 Generated At         : ${new Date().toISOString()}
 
 MEASURED INTERVENTIONS:
@@ -586,6 +766,16 @@ MEASURED INTERVENTIONS:
 - 12-Second Pauses Completed : ${stats.pausesCompleted}
 - Flip-the-Feed Activations  : ${stats.flipFeedOpens}
 - Counter-Views Clicked      : ${stats.counterItemsClicked}
+- 1-Click Safe Exits Shown   : ${stats.safeExitsShown || 0}
+- Safe Exit Support Clicked  : ${stats.safeExitsClicked || 0}
+- Forward-Guard Nudges Shown : ${stats.forwardNudgesShown || 0}
+
+ANONYMOUS WEEKLY TOPIC SPIKES (COARSE COUNTS ONLY):
+- Fake Health & Supplement Claims : ${buckets.fake_health_cure || 0}
+- Exam & Campus Panic Rumors      : ${buckets.exam_panic_rumor || 0}
+- Panic / Fear-Bait Feed Loops    : ${buckets.distress_crisis_loop || 0}
+- Financial / Crypto Scam FOMO    : ${buckets.financial_fomo || 0}
+- High-Arousal Outrage Loops      : ${buckets.civic_outrage || 0}
 
 NOTE:
 All data is stored locally on-device.

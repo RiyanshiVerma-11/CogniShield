@@ -41,7 +41,15 @@
         "*://*.politico.eu/*",
         "*://*.bloomberg.com/*",
         "*://*.thehindu.com/*",
-        "*://*.indianexpress.com/*"
+        "*://*.indianexpress.com/*",
+        "*://*.substack.com/*",
+        "*://*.medium.com/*",
+        "*://*.ndtv.com/*",
+        "*://*.timesofindia.indiatimes.com/*",
+        "*://*.hindustantimes.com/*",
+        "*://*.dw.com/*",
+        "*://*.france24.com/*",
+        "*://*.apnews.com/*"
       ],
       "js": [
         "src/shared/regex-trilingual.js",
@@ -83,6 +91,14 @@
     "*://*.bloomberg.com/*",
     "*://*.thehindu.com/*",
     "*://*.indianexpress.com/*",
+    "*://*.substack.com/*",
+    "*://*.medium.com/*",
+    "*://*.ndtv.com/*",
+    "*://*.timesofindia.indiatimes.com/*",
+    "*://*.hindustantimes.com/*",
+    "*://*.dw.com/*",
+    "*://*.france24.com/*",
+    "*://*.apnews.com/*",
     "https://generativelanguage.googleapis.com/*",
     "https://api.groq.com/*"
   ],

@@ -2,9 +2,16 @@
  * CogniShield - Extension Popup Controller
  */
 
-import { LOCAL_AI_KEYS } from "../config/keys.local.js";
-
 document.addEventListener("DOMContentLoaded", async () => {
+  let localKeys = { geminiApiKey: "", groqApiKey: "" };
+  try {
+    const mod = await import("../config/keys.local.js");
+    if (mod && mod.LOCAL_AI_KEYS) {
+      localKeys = mod.LOCAL_AI_KEYS;
+    }
+  } catch (_) {
+    // keys.local.js is optional/gitignored; fallback cleanly to offline Smart Local Engine
+  }
   const toggleTrainer = document.getElementById("toggle-trainer-mode");
   const toggleDemo = document.getElementById("toggle-demo-mode");
   const badgeStatus = document.getElementById("badge-mode-status");
@@ -22,49 +29,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   const statAgency = document.getElementById("stat-agency");
   const statDiversity = document.getElementById("stat-diversity");
   const statDiversityHint = document.getElementById("stat-diversity-hint");
+  const btnOpenWebChecker = document.getElementById("btn-open-web-checker");
 
-  const localKeys = (typeof LOCAL_AI_KEYS !== "undefined" && LOCAL_AI_KEYS) ? LOCAL_AI_KEYS : { geminiApiKey: "", groqApiKey: "" };
-
-  // Load dynamic metrics from IndexedDB / local storage
+  // Load dynamic 7-day rolling metrics matching HUD & Dashboard
   async function loadDynamicPopupStats() {
-    if (window.CogniShieldStorage && window.CogniShieldStorage.getAllSessions) {
+    if (window.CogniShieldStorage && window.CogniShieldStorage.getWeeklyStats) {
       try {
-        const sessions = await window.CogniShieldStorage.getAllSessions();
-        if (sessions && sessions.length > 0) {
-          let totalDwell = 0;
-          let correct = 0;
-          let totalQuizzes = 0;
-          const archetypes = { empirical: 0, economic: 0, statutory: 0, socio_ethical: 0 };
-
-          sessions.forEach(s => {
-            totalDwell += (typeof s.dwellSeconds === "number" ? s.dwellSeconds : (parseInt(s.dwellSeconds, 10) || 0));
-            if (s.quizAnswered) {
-              totalQuizzes++;
-              if (s.quizCorrect) correct++;
-            }
-            if (Array.isArray(s.epistemicArchetypes)) {
-              s.epistemicArchetypes.forEach(a => {
-                const k = (a || "").toLowerCase();
-                if (k.includes("econ")) archetypes.economic++;
-                else if (k.includes("statut") || k.includes("legal") || k.includes("juris")) archetypes.statutory++;
-                else if (k.includes("ethic") || k.includes("social") || k.includes("human")) archetypes.socio_ethical++;
-                else archetypes.empirical++;
-              });
-            }
-          });
-
-          const avgDwell = sessions.length > 0 ? (totalDwell / sessions.length) : 0;
-          let cas = 0;
-          let entropy = 0;
-          if (window.CogniShieldCognitive) {
-            cas = window.CogniShieldCognitive.calculateAgencyScore(avgDwell, correct, totalQuizzes, archetypes);
-            entropy = window.CogniShieldCognitive.calculatePerspectiveEntropy(archetypes);
-          }
-          const divPct = Math.min(100, Math.round((entropy / 2.0) * 100));
-          const activeAxes = Object.values(archetypes).filter(v => v > 0).length;
-
-          if (statAgency) statAgency.textContent = `${cas}%`;
-          if (statDiversity) statDiversity.textContent = `${divPct}%`;
+        const weekly = await window.CogniShieldStorage.getWeeklyStats();
+        if (weekly && weekly.totalScans > 0) {
+          const activeAxes = Object.values(weekly.archetypeCounts || {}).filter(v => v > 0).length;
+          if (statAgency) statAgency.textContent = `${weekly.agencyScore}%`;
+          if (statDiversity) statDiversity.textContent = `${weekly.diversityScore}%`;
           if (statDiversityHint) statDiversityHint.textContent = `${activeAxes}/4 Viewpoints`;
         } else {
           if (statAgency) statAgency.textContent = "0%";
@@ -108,10 +83,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
       if (badgeApiStatus) {
         const hasKey = !!(geminiKey || groqKey);
-        badgeApiStatus.textContent = hasKey ? "ACTIVE" : "OFFLINE";
-        badgeApiStatus.style.color = hasKey ? "#10B981" : "#EF4444";
-        badgeApiStatus.style.background = hasKey ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)";
-        badgeApiStatus.style.borderColor = hasKey ? "rgba(16, 185, 129, 0.3)" : "rgba(239, 68, 68, 0.3)";
+        badgeApiStatus.textContent = hasKey ? "CLOUD AI" : "LOCAL READY";
+        badgeApiStatus.style.color = hasKey ? "#10B981" : "#38BDF8";
+        badgeApiStatus.style.background = hasKey ? "rgba(16, 185, 129, 0.15)" : "rgba(56, 189, 248, 0.15)";
+        badgeApiStatus.style.borderColor = hasKey ? "rgba(16, 185, 129, 0.3)" : "rgba(56, 189, 248, 0.3)";
       }
     });
   }
@@ -123,6 +98,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         chrome.tabs.create({ url: chrome.runtime.getURL("src/dashboard/dashboard.html") });
       } else {
         window.open("../dashboard/dashboard.html", "_blank");
+      }
+    });
+  }
+
+  // Open Zero-Install Forward Checker (shareable web mode)
+  if (btnOpenWebChecker) {
+    btnOpenWebChecker.addEventListener("click", () => {
+      if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.create) {
+        chrome.tabs.create({ url: chrome.runtime.getURL("src/web-checker/index.html") });
+      } else {
+        window.open("../web-checker/index.html", "_blank");
       }
     });
   }
@@ -140,10 +126,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         if (badgeApiStatus) {
           const hasKey = !!(geminiApiKey || groqApiKey);
-          badgeApiStatus.textContent = hasKey ? "ACTIVE" : "OFFLINE";
-          badgeApiStatus.style.color = hasKey ? "#10B981" : "#EF4444";
-          badgeApiStatus.style.background = hasKey ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)";
-          badgeApiStatus.style.borderColor = hasKey ? "rgba(16, 185, 129, 0.3)" : "rgba(239, 68, 68, 0.3)";
+          badgeApiStatus.textContent = hasKey ? "CLOUD AI" : "LOCAL READY";
+          badgeApiStatus.style.color = hasKey ? "#10B981" : "#38BDF8";
+          badgeApiStatus.style.background = hasKey ? "rgba(16, 185, 129, 0.15)" : "rgba(56, 189, 248, 0.15)";
+          badgeApiStatus.style.borderColor = hasKey ? "rgba(16, 185, 129, 0.3)" : "rgba(56, 189, 248, 0.3)";
         }
       });
     });

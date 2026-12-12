@@ -46,8 +46,8 @@
 > *"Traditional tools and news aggregators (like Ground News or fact-checkers) evaluate one isolated headline at a time or declare truth/falsehood:*
 > 
 > 1. **Zero Censorship:** Browser blockers and safety extensions downrank, hide, or ban content. CogniShield has a strict rule: **never block, ban, or delete the original post.**
-> 2. **Session-Level Spiral Detection:** Algorithms radicalize across sequences of videos, not single articles. CogniShield tracks 30-minute browsing streaks across pages (`detectCognitiveSpiral`) and alerts the user when 3+ consecutive high-arousal or single-bias items narrow their feed.
-> 3. **Point-of-Consumption Calm Mode & Friction:** Instead of passive ratings, users can click any trigger on YouTube (Watch & Shorts), X, Reddit, or news to inspect the System 1 hook, toggle Calm Mode to de-sensationalize the page, and reflect for 12 seconds before amplifying."*
+> 2. **Session-Level Spiral Detection & 1-Click Safe Exit (Stream 1 Non-Diagnostic):** Algorithms trap users across sequences of videos, not single articles. CogniShield tracks 30-minute browsing streaks across pages (`detectCognitiveSpiral`, `evaluateSafeExit`) and—when 3+ high-panic, miracle-cure, exam-panic, or distress items hit in a row—surfaces a calm Safe Exit card with 1-click verified links (`WHO`, `NHS`, Tele-MANAS `14416`, Europe `116 111`, campus counseling) without diagnosing anyone.
+> 3. **Point-of-Consumption Calm Mode, Adaptive Friction & Forward-Guard:** Instead of passive ratings, users can inspect System 1 hooks, toggle Calm Mode, get a copy-to-forward pause nudge on high-panic pages, and skip the 12s timer in Zen Mode or on calm news."*
 
 ---
 
@@ -76,14 +76,14 @@
 
 ---
 
-### Q7: "Who is the community, and who is the second seat in your model?"
+### Q7: "Who is the community, and who is the second seat in your model? Doesn't Campus Weather violate privacy?"
 
 **Honest Answer:**
-> *"We designed CogniShield for a specific community, not an abstract 'all internet citizens':
+> *"We designed CogniShield around strict Stream 1 boundaries and zero-PII telemetry:*
 > 
-> 1. **Primary Community:** College students who encounter manipulated posts, panic notices, and one-sided videos and are about to forward them in class WhatsApp groups, Reddit, X, or YouTube.
-> 2. **The Second Seat:** Similar to ReViva's clinician seat, CogniShield provides a dashboard for a campus media literacy faculty coordinator or student club lead.
-> 3. **Aggregate Only:** The second seat receives **only anonymous aggregate counts** — for example, *'[FORWARDS_PAUSED] pauses initiated this week'* across `[PILOT_N]` cohort participants. They never see an individual student's reading history or psychological profile."*
+> 1. **Primary Community:** College students who encounter manipulated posts, fake supplement cures, exam-panic notices, and one-sided videos and are about to forward them in class WhatsApp groups, Reddit, X, or YouTube.
+> 2. **The Second Seat (`Campus Weather` Tab):** Faculty coordinators, campus counselors, or student clubs inspect anonymous weekly spikes (`fake_health_cure`, `exam_panic_rumor`, `distress_crisis_loop`, `pausesCompleted`, `safeExitsShown`) in `dashboard.html` (`tab-weather`) so they can run timely offline workshops or registrar clarifications.
+> 3. **K-Anonymity & Zero PII (`k >= 5`):** Weather snapshots (`buildWeatherSnapshot`) store only coarse weekly category tallies—zero URLs, zero video titles, zero handles, and zero timestamps. Multi-student merges (`aggregateWeatherSnapshots`) automatically suppress any category triggered by fewer than 5 students (`k >= 5`)."*
 
 ---
 
@@ -113,6 +113,16 @@
 ### Q10: "What does success look like for CogniShield?"
 
 **Honest Answer:**
-> *"One simple, falsifiable outcome: **an impulsive forward that did not happen.**
+> *"One simple, falsifiable outcome: **an impulsive forward that did not happen** (and a panic loop broken safely).*
 > 
-> Success is a student reading a panic headline in a college WhatsApp group, encountering our 12-second pause, reading one counter-question, and deciding: *'Let me check the primary source before I send this to 180 classmates.'*"*
+> Success is a student reading a panic headline or miracle-cure video in a college WhatsApp group or feed, pausing via our Copy-Guard / 12s timer, verifying via WHO/NHS or breaking the spiral with 1-Click Safe Exit, and deciding: *'Let me check the primary source before I send this to 180 classmates.'*"*
+
+---
+
+### Q11: "Isn't 'Load Unpacked' too technical for everyday students, and doesn't Safe Exit cross into Stream 2 (Mental Health)?"
+
+**Honest Answer:**
+> *"Two deliberate safeguards address both:*
+> 
+> 1. **Stream 1 Lock on Safe Exit:** Safe Exit (`evaluateSafeExit`) never diagnoses depression, anxiety, or clinical risk and stores zero mental-health labels. It evaluates only *content loops* (3+ high-panic, miracle-cure, or distress-framed items in 30 minutes) and gives an optional, non-blocking off-ramp to verified public info (WHO/NHS) or human support (`14416` / `116 111` / campus desk).
+> 2. **Zero-Install Access (`src/web-checker/`):** Alongside 1-click Chrome Web Store packaging and safe optional `keys.local.js` loading in `popup.js`, we ship a standalone browser checker (`src/web-checker/index.html`) reusing the exact client-side engine so non-technical students on phones can paste a forwarded WhatsApp message and get the full scan + Safe Exit card with zero installation."*

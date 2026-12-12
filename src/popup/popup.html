@@ -50,19 +50,22 @@
         <span>Scan Current Feed Now</span>
       </button>
       <button class="btn-secondary" id="btn-open-dashboard" style="display: flex; align-items: center; justify-content: center; gap: 6px; background: transparent; border: 1px solid rgba(56, 189, 248, 0.25); color: #38BDF8; font-weight: 600;">
-        <span>Open Mind Fitness Dashboard ↗</span>
+        <span>Open Mind Fitness &amp; Weather Dashboard ↗</span>
+      </button>
+      <button class="btn-secondary" id="btn-open-web-checker" style="display: flex; align-items: center; justify-content: center; gap: 6px; background: transparent; border: 1px solid rgba(16, 185, 129, 0.25); color: #10B981; font-weight: 600;">
+        <span>Check Text / WhatsApp Forward ↗</span>
       </button>
     </div>
 
-    <!-- Live AI Engine Status -->
+    <!-- Engine Status -->
     <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 2px;">
-      <span style="font-size: 12px; font-weight: 600; color: #38BDF8;">Live AI Engine (Gemini & Groq)</span>
-      <span id="badge-api-status" style="font-size: 10px; font-weight: 700; color: #10B981; background: rgba(16, 185, 129, 0.15); padding: 2px 7px; border-radius: 9999px; border: 1px solid rgba(16, 185, 129, 0.3);">ACTIVE</span>
+      <span style="font-size: 12px; font-weight: 600; color: #38BDF8;">Analysis Engine</span>
+      <span id="badge-api-status" style="font-size: 10px; font-weight: 700; color: #38BDF8; background: rgba(56, 189, 248, 0.15); padding: 2px 7px; border-radius: 9999px; border: 1px solid rgba(56, 189, 248, 0.3);">LOCAL READY</span>
     </div>
 
-    <!-- API Key Inputs (Collapsible) -->
+    <!-- Optional Cloud AI Keys (Collapsible) -->
     <details style="cursor: pointer; padding: 0;">
-      <summary style="font-size: 11px; color: #64748B; padding: 2px 0; outline: none;">▸ Edit API Keys</summary>
+      <summary style="font-size: 11px; color: #64748B; padding: 2px 0; outline: none;">▸ Optional: Add Live AI Keys (Gemini / Groq)</summary>
       <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px; cursor: default;">
         <div>
           <label style="font-size: 10px; color: #94A3B8; display: block; margin-bottom: 2px;">Gemini API Key (Primary):</label>
@@ -81,7 +84,7 @@
     <div class="setting-row">
       <div>
         <div class="setting-title">Trainer Mode</div>
-        <div class="setting-desc">Enables stepped friction & Socratic quizzes</div>
+        <div class="setting-desc">12s System 2 pause on high-heat feeds (off = Zen instant)</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="toggle-trainer-mode" checked>
@@ -89,28 +92,32 @@
       </label>
     </div>
 
-    <!-- Jury Demo Safety Switch (Neutralizes live demo Wi-Fi failure trap) -->
-    <div class="setting-row highlight-demo">
-      <div>
-        <div class="setting-title" style="color: #F7941D;">Jury Demo Safety Net</div>
-        <div class="setting-desc">Force 100% offline dossiers (0ms latency)</div>
-      </div>
-      <label class="switch">
-        <input type="checkbox" id="toggle-demo-mode">
-        <span class="slider"></span>
-      </label>
-    </div>
+    <!-- Advanced / Demo Scenario Presets (Collapsed cleanly for real users) -->
+    <details style="cursor: pointer; padding: 0;">
+      <summary style="font-size: 11px; color: #64748B; padding: 2px 0; outline: none;">▸ Demo &amp; Offline Testing Presets</summary>
+      <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 6px; cursor: default;">
+        <div class="setting-row highlight-demo">
+          <div>
+            <div class="setting-title" style="color: #F7941D;">Offline Cache Mode</div>
+            <div class="setting-desc">Force 100% offline dossiers (0ms latency)</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-demo-mode">
+            <span class="slider"></span>
+          </label>
+        </div>
 
-    <!-- Topic Selector for Live Pitch -->
-    <div class="demo-select-row" id="demo-select-container">
-      <label class="select-label">Stage Demo Topic:</label>
-      <select id="select-demo-topic" class="select-input">
-        <option value="energy_transition">Renewable Energy (Hamburg Final)</option>
-        <option value="ai_education" selected>AI in Higher Education (Stream 1)</option>
-        <option value="inflation_economy">Macroeconomic Inflation</option>
-      </select>
-      <button class="btn-secondary" id="btn-load-demo">Launch Demo Scenario</button>
-    </div>
+        <div class="demo-select-row" id="demo-select-container">
+          <label class="select-label">Sample Scenario Preset:</label>
+          <select id="select-demo-topic" class="select-input">
+            <option value="energy_transition">Renewable Energy (Hamburg Final)</option>
+            <option value="ai_education" selected>AI in Higher Education (Stream 1)</option>
+            <option value="inflation_economy">Macroeconomic Inflation</option>
+          </select>
+          <button class="btn-secondary" id="btn-load-demo">Launch Demo Scenario</button>
+        </div>
+      </div>
+    </details>
 
     <!-- Local Session Log Export -->
     <div class="certificate-section">

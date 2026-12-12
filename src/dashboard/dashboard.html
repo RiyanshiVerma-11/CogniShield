@@ -77,7 +77,7 @@
             <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
           </svg>
           Emotional Tone &amp; Tricks
-          <span class="pill-counter" id="tab-traps-count">23</span>
+          <span class="pill-counter" id="tab-traps-count">0</span>
         </button>
 
         <button class="module-btn" data-module="tab-trends">
@@ -104,6 +104,15 @@
           </svg>
           Research Certificate
           <span class="tag-campus">CAMPUS</span>
+        </button>
+
+        <button class="module-btn" data-module="tab-weather">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+          </svg>
+          Campus Weather
+          <span class="tag-campus">SECOND SEAT</span>
         </button>
 
         <button class="module-btn" data-module="tab-audit">
@@ -265,13 +274,13 @@
               discover other perspectives, and build healthy reading habits.</p>
           </div>
           <div class="product-banner-right">
-            <div class="status-badge-pill">
-              <span class="status-dot emerald"></span>7-Day Thinking Streak
+            <div class="status-badge-pill" id="banner-pill-streak">
+              <span class="status-dot emerald"></span>0 Active Days (7d)
             </div>
-            <div class="status-badge-pill">
-              <span class="status-dot cyan"></span>Top 5% Thoughtful Readers
+            <div class="status-badge-pill" id="banner-pill-rank">
+              <span class="status-dot cyan"></span>Agency Score: --
             </div>
-            <div class="status-badge-pill">
+            <div class="status-badge-pill" id="banner-pill-privacy">
               <span class="status-dot emerald"></span>100% Private On-Device
             </div>
           </div>
@@ -570,11 +579,11 @@
               </div>
             </div>
             <div class="scaffolding-stepper-mini" id="scaffolding-stepper">
-              <span class="step-pill step-passed">Day 1: Getting Started</span>
+              <span class="step-pill" id="step-tier-novice">Getting Started (0–39)</span>
               <span class="step-arrow-mini">→</span>
-              <span class="step-pill step-passed">Day 30: Good Habits</span>
+              <span class="step-pill" id="step-tier-mid">Building Habits (40–75)</span>
               <span class="step-arrow-mini">→</span>
-              <span class="step-pill step-active">Day 90: Thinking Solo</span>
+              <span class="step-pill" id="step-tier-auto">Thinking Solo (76+)</span>
             </div>
             <!-- Legacy IDs kept for JS compatibility -->
             <div style="display:none">
@@ -643,22 +652,21 @@
               <button class="btn-open-module" data-module="tab-radar">Open Module →</button>
             </div>
             <div class="bento-deficit-badge">
-              <span class="status-dot amber"></span>Read more: People &amp; Everyday Impact (13%)
+              <span class="status-dot amber"></span>Awaiting Reading Sessions
             </div>
             <div class="bento-mini-bar" id="bento-mini-bar">
-              <div class="bento-seg seg-emp" id="bento-seg-emp" style="width:28%" title="Facts 28%">Facts 28%</div>
-              <div class="bento-seg seg-eco" id="bento-seg-eco" style="width:34%" title="Money 34%">Money 34%</div>
-              <div class="bento-seg seg-sta" id="bento-seg-sta" style="width:25%" title="Rules 25%">Rules 25%</div>
-              <div class="bento-seg seg-eth" id="bento-seg-eth" style="width:13%" title="People 13%"></div>
+              <div class="bento-seg seg-emp" id="bento-seg-emp" style="width:0%" title="Facts 0%"></div>
+              <div class="bento-seg seg-eco" id="bento-seg-eco" style="width:0%" title="Money 0%"></div>
+              <div class="bento-seg seg-sta" id="bento-seg-sta" style="width:0%" title="Rules 0%"></div>
+              <div class="bento-seg seg-eth" id="bento-seg-eth" style="width:0%" title="People 0%"></div>
             </div>
             <div class="bento-legend-row" id="bento-diversity-legend">
-              <span class="bento-legend-item"><span class="bento-legend-dot seg-emp"></span>Facts 28%</span>
-              <span class="bento-legend-item"><span class="bento-legend-dot seg-eco"></span>Money 34%</span>
-              <span class="bento-legend-item"><span class="bento-legend-dot seg-sta"></span>Rules 25%</span>
-              <span class="bento-legend-item"><span class="bento-legend-dot seg-eth"></span>People 13%</span>
+              <span class="bento-legend-item"><span class="bento-legend-dot seg-emp"></span>Facts 0%</span>
+              <span class="bento-legend-item"><span class="bento-legend-dot seg-eco"></span>Money 0%</span>
+              <span class="bento-legend-item"><span class="bento-legend-dot seg-sta"></span>Rules 0%</span>
+              <span class="bento-legend-item"><span class="bento-legend-dot seg-eth"></span>People 0%</span>
             </div>
-            <p class="bento-body" id="bento-blindspot-summary">You read a lot about Business (34%), but very little
-              about People &amp; Everyday Impact (13%).</p>
+            <p class="bento-body" id="bento-blindspot-summary">Browse YouTube, Reddit, or any news site to see what topics you might be missing.</p>
             <button class="bento-action-btn" data-module="tab-radar">Explore Missing Viewpoint ↗</button>
           </div>
 
@@ -670,18 +678,16 @@
             </div>
             <div class="bento-outrage-gauge">
               <div class="bento-gauge-label">
-                <span class="bento-gauge-score" id="bento-outrage-score">3.5</span>
+                <span class="bento-gauge-score" id="bento-outrage-score">--</span>
                 <span class="bento-gauge-denom">/ 10</span>
-                <span class="bento-gauge-mood" id="bento-outrage-mood">Calm Tone</span>
+                <span class="bento-gauge-mood" id="bento-outrage-mood"></span>
               </div>
               <div class="bento-gauge-track">
-                <div class="bento-gauge-fill calm" id="bento-gauge-fill" style="width:35%"></div>
+                <div class="bento-gauge-fill calm" id="bento-gauge-fill" style="width:0%"></div>
               </div>
             </div>
             <div class="bento-hook-tags" id="bento-outrage-hooks">
-              <span class="hook-tag">Anger &amp; Outrage (38%)</span>
-              <span class="hook-tag">Overconfident Claims (31%)</span>
-              <span class="hook-tag">Us vs. Them Division (31%)</span>
+              <span class="hook-tag">Awaiting session data</span>
             </div>
             <button class="bento-action-btn" data-module="tab-kahneman">See Details &amp; Examples →</button>
           </div>
@@ -700,7 +706,7 @@
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </span>
-                Explored 4 different viewpoints
+                0 of 4 different viewpoints explored
               </div>
               <div class="bento-cert-row">
                 <span class="cert-check-icon">
@@ -709,7 +715,7 @@
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </span>
-                12 Thoughtful reflections finished
+                0 Thoughtful reflections finished
               </div>
               <div class="bento-cert-row">
                 <span class="cert-check-icon">
@@ -1154,8 +1160,8 @@
                   <small>On-Device Record</small>
                 </div>
                 <div class="cert-qr-box">
-                  <div class="qr-placeholder">■ ■ ■<br>■ □ ■<br>■ ■ ■</div>
-                  <small>Scan to Verify</small>
+                  <div class="qr-placeholder">LOCAL<br>AUDIT</div>
+                  <small>On-Device Only · No Server Verification</small>
                 </div>
               </div>
             </div>
@@ -1267,6 +1273,98 @@
             <div class="reg-card">
               <h4>Anonymous Pilot Metrics</h4>
               <p>Faculty and media literacy clubs see only anonymous intervention counts (e.g. "forwards paused this week"), never an individual's psychology or browsing logs.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 8: Campus Weather Report (Second Seat Anonymous Aggregate Radar) -->
+      <section class="tab-panel" id="tab-weather">
+        <div class="tab-explainer-banner">
+          <h3>Anonymous Campus Weather Report (Second Seat)</h3>
+          <p>Designed for college media-literacy leads, student clubs, and counselors. Shows <strong>only coarse weekly topic spikes and intervention counts</strong> — zero URLs, zero video titles, zero personal browsing history. Multi-student merges suppress categories seen by fewer than 5 students (k-anonymity).</p>
+        </div>
+
+        <!-- Mode & Cohort Controls -->
+        <div class="panel-card weather-controls-card">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Cohort Scope &amp; Privacy Guard</h3>
+              <p class="panel-desc" id="weather-mode-desc">Viewing real local device counts only (0 cloud telemetry).</p>
+            </div>
+            <span class="badge-emerald" id="weather-scope-badge">REAL LOCAL COUNTS</span>
+          </div>
+          <div class="weather-actions-bar">
+            <button type="button" class="btn-primary" id="btn-weather-export-json">Export Anonymous Snapshot (.json)</button>
+            <button type="button" class="btn-secondary" id="btn-weather-export-txt">Export Pilot Report (.txt)</button>
+            <label class="btn-secondary weather-upload-label" for="input-weather-merge">
+              Merge Student Snapshots (.json)
+              <input type="file" id="input-weather-merge" accept=".json,application/json" multiple style="display:none;">
+            </label>
+            <button type="button" class="btn-secondary" id="btn-weather-sample-toggle">Preview Sample Campus Cohort (N=64)</button>
+          </div>
+        </div>
+
+        <!-- Aggregate KPI Strip -->
+        <div class="weather-kpi-strip">
+          <div class="weather-stat-card">
+            <span class="weather-stat-lbl">12s Pauses Completed</span>
+            <strong class="weather-stat-val text-emerald" id="weather-stat-pauses">0</strong>
+            <span class="weather-stat-sub" id="weather-stat-pauses-sub">0 started this session</span>
+          </div>
+          <div class="weather-stat-card">
+            <span class="weather-stat-lbl">Safe Exits Surfaced</span>
+            <strong class="weather-stat-val text-blue" id="weather-stat-exits">0</strong>
+            <span class="weather-stat-sub" id="weather-stat-exits-sub">0 support links opened</span>
+          </div>
+          <div class="weather-stat-card">
+            <span class="weather-stat-lbl">Forward Nudges / Flips</span>
+            <strong class="weather-stat-val text-amber" id="weather-stat-flips">0</strong>
+            <span class="weather-stat-sub" id="weather-stat-flips-sub">0 feed flips · 0 copy nudges</span>
+          </div>
+          <div class="weather-stat-card">
+            <span class="weather-stat-lbl">Cohort Privacy Status</span>
+            <strong class="weather-stat-val" id="weather-stat-cohort">1 Device</strong>
+            <span class="weather-stat-sub" id="weather-stat-week">Week -- · k-anon min 5</span>
+          </div>
+        </div>
+
+        <div class="grid-2-col" style="margin-top:16px;">
+          <!-- Left: Topic Spike Weather Bars -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Weekly Algorithmic Panic &amp; Misinformation Spikes</h3>
+                <p class="panel-desc">Combined anonymous topic-bucket totals with zero individual tracking.</p>
+              </div>
+              <span class="badge-tag" id="weather-kanon-pill">On-Device Preview</span>
+            </div>
+            <div class="rhetoric-breakdown-list" id="weather-spikes-list"></div>
+          </div>
+
+          <!-- Right: Offline Counselor Action Playbook + Campus Support Setup -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Offline Campus Response &amp; Safe Exit Link</h3>
+                <p class="panel-desc">Turn weekly trend spikes into timely offline alerts, workshops, or verified links.</p>
+              </div>
+            </div>
+            <div id="weather-playbook-box" class="weather-playbook-box"></div>
+
+            <div class="weather-config-form">
+              <div class="form-row">
+                <label class="form-label" for="weather-partner-name">Partner College / Student Club Name:</label>
+                <input type="text" id="weather-partner-name" class="form-input" placeholder="e.g. Campus Media Literacy Cell">
+              </div>
+              <div class="form-row">
+                <label class="form-label" for="weather-campus-url">Campus Counseling / Official Helpdesk URL (1-Click Safe Exit):</label>
+                <input type="url" id="weather-campus-url" class="form-input" placeholder="https://yourcollege.edu/counseling">
+              </div>
+              <div class="cert-btn-row">
+                <button type="button" class="btn-primary" id="btn-save-campus-settings">Save Campus Settings</button>
+                <span id="weather-settings-saved" class="weather-saved-hint" style="display:none;">✓ Saved locally to Safe Exit cards</span>
+              </div>
             </div>
           </div>
         </div>

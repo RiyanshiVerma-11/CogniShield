@@ -8,7 +8,7 @@
 [![CogniShield CI](https://github.com/RiyanshiVerma-11/CogniShield/actions/workflows/test.yml/badge.svg)](https://github.com/RiyanshiVerma-11/CogniShield/actions/workflows/test.yml)
 ![Platform](https://img.shields.io/badge/Platform-Chrome%20%7C%20Brave%20MV3-F7941D?style=for-the-badge&logo=googlechrome)
 ![Track](https://img.shields.io/badge/Track-Stream%201%3A%20COGNITIVE-0F172A?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-54%2F54%20Passing-10B981?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-78%2F78%20Passing-10B981?style=for-the-badge)
 ![Privacy](https://img.shields.io/badge/Privacy-100%25%20On--Device-0284C7?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-Apache%202.0-8B5CF6?style=for-the-badge)
 
@@ -23,9 +23,11 @@
 Unlike legacy tools that censor content, ban websites, or slap patronizing "True/False" fact-check badges that trigger defensive psychological reactance, CogniShield adheres strictly to a **100% Non-Censorship Policy**:
 * We never block, ban, or alter original content permanently.
 * **Interactive Calm Mode & Click-to-Rewrite:** Every flagged phrase on a page can be clicked to see *why* it triggers System 1 alongside a neutral, fact-only rewrite—plus a 1-click **"De-sensationalize Page"** toggle.
-* **Session-Level Spiral Detection:** Tracks consecutive high-arousal or single-bias items within a 30-minute browsing window (not just isolated headlines) and alerts the user when their feed narrows into a rabbit hole.
-* **Fading Prebunking & 12-Second Friction:** Combines Kahneman's System 2 12-second pause with Vygotskian fading scaffolding—guiding novices and fading hints away as the user's real Cognitive Agency Score improves.
-* **Flip the Feed + Public-Interest Anchors:** Replaces YouTube's recommendation sidebar with **counter-perspective search suggestions** grounded by domain-matched official public-interest hubs (WHO, NHS, OECD, IEA, IPCC, European Commission, Pew Research when relevant) and awards Agency Points.
+* **Session-Level Spiral Detection & 1-Click Safe Exit (Non-Diagnostic):** Tracks consecutive high-arousal or single-bias items within a 30-minute browsing window and—when a student hits `3+` high-panic, fake health-cure, exam-panic rumor, or distress-loop videos—surfaces a calm **1-Click Safe Exit** off-ramp with locale-aware links (Tele-MANAS `14416` in India, `116 111` in Europe, WHO/NHS verification hubs, configurable campus counseling, and a 60s Calm Breather) without diagnosing or blocking anyone.
+* **Anonymous Campus "Weather Report" (Second Seat):** Lets college wellness leads or student clubs view combined anonymous weekly spikes (e.g., *Fake Health & Supplement Claims*, *Exam & Campus Panic Rumors*) and completed pauses—with zero personal browsing history and `k >= 5` k-anonymity suppression across merged snapshots.
+* **Adaptive Friction & Forward-Guard Nudge:** Combines Kahneman's System 2 12-second pause (in Trainer Mode on elevated-heat pages, instant in Zen Mode/calm news) with Vygotskian fading scaffolding and a gentle **Pause Before Forwarding** toast when copying links from high-panic pages.
+* **Zero-Install Web Checker Companion:** A standalone browser page (`src/web-checker/index.html`) reusing the exact client-side engine so non-technical users on phones or without unpacked extensions can paste WhatsApp forwards or headlines and run the full check + Safe Exit flow instantly.
+* **Flip the Feed + Public-Interest Anchors:** Replaces YouTube's recommendation sidebar with **counter-perspective search suggestions** grounded by domain-matched official public-interest hubs (WHO, NHS, OECD, IEA, IPCC, European Commission, Pew Research when relevant) inside both Flip the Feed and the HUD overlay, and awards Agency Points.
 
 ---
 
@@ -53,8 +55,8 @@ Unlike legacy tools that censor content, ban websites, or slap patronizing "True
 
 ---
 
-### 3. Configure Local API Keys (Zero-Leak Guarantee)
-CogniShield works **100% offline out-of-the-box** using deterministic cached dossiers (0ms latency, zero API reliance).
+### 3. Optional Live AI Keys (Works Out-of-the-Box Offline)
+CogniShield works **100% offline out-of-the-box** using deterministic local heuristics and cached dossiers (0ms latency, zero API reliance, and zero crash if `keys.local.js` is absent). For non-technical users without Chrome Developer Mode, open `src/web-checker/index.html` directly in any browser to check WhatsApp forwards, links, or headlines instantly.
 
 To test **Live Gemini 2.5 Flash** or **Groq Llama** cloud inference locally:
 1. In the `src/config/` folder, copy the example file:
@@ -90,15 +92,16 @@ Collaborators can edit any module directly in VS Code / IDE:
 | Capability / Feature | Files to Edit | What it Controls |
 | :--- | :--- | :--- |
 | **YouTube "Flip the Feed" Inverter** | `src/content/flip-feed.js`<br>`src/content/hud-styles.css` | In-page recommendation replacement, 5 opposite video cards, domain-matched public-interest anchors, agency points reward |
-| **Interactive Heatmap & Calm Mode** | `src/content/heatmap-highlighter.js`<br>`src/content/hud-overlay.js` | Click-to-inspect System 1 triggers, side-by-side neutral rewrites, and "De-sensationalize Page" Calm Mode toggle |
-| **Multi-Platform Scrapers (incl. Shorts)** | `src/content/scrapers/*.js`<br>`src/content/content-main.js` | Triple-redundant YouTube Watch & Shorts extraction, X/Twitter, Reddit, and web news scrapers |
-| **Cognitive Math, Spirals & Prebunking** | `src/shared/cognitive-engine.js` | System 1/2 scoring, Shannon Entropy, 30-min Cognitive Spiral detection, Vygotskian fading prebunking, public anchors |
-| **Trilingual Outrage Regex Scanner** | `src/shared/regex-trilingual.js` | English, German (Hamburg), and French zero-watt emotional manipulation keywords |
-| **Pre-cached Stage Dossiers** | `src/shared/offline-cache.js` | 0ms deterministic dossiers (AI Ethics, Renewable Energy, Inflation, Elections) + dynamic topic fallback |
-| **Local Storage & Privacy Gateway** | `src/shared/local-storage.js` | On-device IndexedDB + `chrome.storage.local` session store, Zero-PII sanitizer, pilot counters |
-| **Cognitive Health Dashboard** | `src/dashboard/dashboard.html`<br>`src/dashboard/dashboard.js`<br>`src/dashboard/dashboard.css` | Real-data analytics (zero hardcoded score floors), habit trends, thinking gym, and Local Session Log export |
+| **Interactive Heatmap, Safe Exit & Calm Mode** | `src/content/heatmap-highlighter.js`<br>`src/content/hud-overlay.js`<br>`src/content/hud-styles.css` | Click-to-inspect System 1 triggers, Calm Mode neutral rewrites, **1-Click Safe Exit** off-ramp card (`14416` / `116 111` / WHO / NHS / Campus URL), 60s Breather, and adaptive Zen/Trainer friction |
+| **Multi-Platform Scrapers & Forward-Guard** | `src/content/scrapers/*.js`<br>`src/content/content-main.js` | Triple-redundant YouTube Watch & Shorts extraction, X/Twitter, Reddit, news scrapers, copy-to-forward guard toast, and loop tracking |
+| **Cognitive Math, Spirals & Safe Exit Rules** | `src/shared/cognitive-engine.js` | System 1/2 scoring, Shannon Entropy, 30-min Cognitive Spiral detection, Vygotskian fading prebunking, topic risk bucketing, and non-diagnostic Safe Exit routing |
+| **Trilingual Outrage, Cure & Exam Regex** | `src/shared/regex-trilingual.js` | English, German (Hamburg), and French zero-watt manipulation, fake miracle-cure, and exam-panic rumor keywords |
+| **Pre-cached Stage Dossiers** | `src/shared/offline-cache.js` | 0ms deterministic dossiers (AI Ethics, Renewable Energy, Inflation, Elections, Health) + dynamic topic fallback |
+| **Local Storage, Weather Snapshots & Privacy** | `src/shared/local-storage.js` | On-device IndexedDB + `chrome.storage.local` session store, Zero-PII sanitizer, weekly topic-bucket counters, `k >= 5` cohort merger, and campus settings |
+| **Cognitive Health & Campus Weather Studio** | `src/dashboard/dashboard.html`<br>`src/dashboard/dashboard.js`<br>`src/dashboard/dashboard.css` | Real-data analytics, habit trends, thinking gym, Local Session Log, and **Campus Weather Report** (`tab-weather`) with `.json`/`.txt` export, cohort merge & N=64 preview |
 | **Dual AI Cloud Bridge & Prompts** | `src/background/api-bridge.js`<br>`src/background/service-worker.js` | Gemini 2.5 Flash & Groq LLM dialectic query orchestration & prompt engineering |
-| **Extension Toolbar Popup & Modes** | `src/popup/popup.html`<br>`src/popup/popup.js` | Live stats, Zen Mode vs Active Trainer switcher, API key setup, real session log export |
+| **Extension Toolbar Popup & Modes** | `src/popup/popup.html`<br>`src/popup/popup.js` | Live stats, safe optional `keys.local.js` import, Zen vs Trainer switcher, Demo toggle, Web Checker shortcut & session log export |
+| **Zero-Install Web Checker Companion** | `src/web-checker/index.html`<br>`src/web-checker/web-checker.js`<br>`src/web-checker/web-checker.css` | No-install browser/mobile page for scanning forwarded WhatsApp messages, fake cures, exam panic claims, and 3-video loop simulation |
 
 ---
 
@@ -131,7 +134,7 @@ Once your edits are tested and verified:
 
 ## 🧪 Quality Assurance & Testing Suite
 
-CogniShield features an automated 54-test verification suite covering trilingual regex heuristics, behavioral agency math, privacy sanitization, negative neutral-news controls, Calm Mode rewrites, session spiral detection, fading prebunking, public-interest anchors, white-box metric integrity, and pilot stats.
+CogniShield features an automated **78-test** verification suite covering trilingual regex heuristics (including fake health cures and exam-panic forwards), behavioral agency math, privacy sanitization, negative neutral-news controls, Calm Mode rewrites, session spiral detection, 1-Click Safe Exit routing (`14416` / `116 111` / WHO / NHS & URL safety), fading prebunking, public-interest anchors, anonymous Weather Report snapshots & `k >= 5` cohort aggregation, onboarding safety, production privacy sanitization, and white-box metric integrity.
 
 ### 1. Automated Unit Test Suite (`npm test`)
 Run the test suite directly from your terminal:
@@ -141,7 +144,7 @@ npm test
 node tests/test-cognitive-engine.js
 ```
 
-All 54 unit tests pass deterministically and exit cleanly.
+All 78 unit tests pass deterministically and exit cleanly.
 
 ---
 
@@ -167,10 +170,12 @@ All 54 unit tests pass deterministically and exit cleanly.
 3. Click any highlighted phrase to inspect *why* it triggers System 1 alongside a neutral, fact-only rewrite, or toggle **Calm Mode** in the HUD header to de-sensationalize the page.
 4. Engage with the fading prebunking cue, 12-second reflection timer, and Socratic challenge—and visit 3+ high-arousal pages within 30 minutes to test the **Session Spiral Detected** alert.
 
-#### C. Cognitive Health Dashboard & Real-Data Session Log
+#### C. Cognitive Health Dashboard, Campus Weather & Zero-Install Web Checker
 1. Click the CogniShield toolbar icon or open `src/dashboard/dashboard.html` in browser.
 2. Verify the **Cognitive Agency Score (CAS)**, **System 1 vs 2 Scrutiny Ratio**, and **Shannon Entropy** reflect real stored sessions (`--` / `0` when history is empty; use the **Sample Data** toggle only for preview).
-3. Click **"Export Local Session Log"** (in Dashboard or Popup) to generate an on-device plain-text record of real user inquiry.
+3. Switch to the **Campus Weather** tab (`tab-weather`) to inspect anonymous weekly topic spikes, configure a custom **Campus Counseling URL**, export zero-PII `.json` / `.txt` snapshots, test multi-student `.json` cohort merging (`k >= 5`), or preview **Sample Campus Cohort (N=64)**.
+4. Open `src/web-checker/index.html` directly in any browser (no extension setup required) and click **"Simulate 3-Video Panic Loop"** or paste a suspicious WhatsApp forward to test the instant scan + **1-Click Safe Exit** card.
+5. Click **"Export Local Session Log"** (in Dashboard or Popup) to generate an on-device plain-text record of real user inquiry.
 
 #### D. Hamburg Stage Resilience Test (100% Offline Mode)
 1. Turn off your Wi-Fi completely (or toggle `forceDemoMode: true` in `keys.local.js`).
@@ -240,35 +245,39 @@ CogniShield/
 │   ├── config/
 │   │   ├── keys.example.js           # Template for local API keys
 │   │   └── keys.local.js             # Local keys (gitignored - zero leak risk)
-│   ├── dashboard/                    # Executive Cognitive Health & Due-Diligence Studio
-│   │   ├── dashboard.html            # Interactive analytics portal
-│   │   ├── dashboard.css             # High-contrast cyber-HUD styling
-│   │   └── dashboard.js              # Real-time analytics, entropy & session log export
+│   ├── dashboard/                    # Executive Cognitive Health & Campus Weather Studio
+│   │   ├── dashboard.html            # Interactive analytics & Campus Weather portal
+│   │   ├── dashboard.css             # Responsive light/dark & weather UI styling
+│   │   └── dashboard.js              # Real-time analytics, cohort k-anon merge & session log export
+│   ├── web-checker/                  # Zero-install standalone forward & panic-loop checker
+│   │   ├── index.html                # Mobile-friendly check page (no extension install needed)
+│   │   ├── web-checker.css           # Clean checker styles
+│   │   └── web-checker.js            # Standalone scan, calm rewrite & 3-video loop simulator
 │   ├── shared/
-│   │   ├── cognitive-engine.js       # CAS math, Shannon entropy, spiral detection, fading prebunking & public anchors
+│   │   ├── cognitive-engine.js       # CAS math, entropy, spiral, Safe Exit routing & public anchors
 │   │   ├── offline-cache.js          # Deterministic pre-cached dossiers + dynamic topic fallback
-│   │   ├── local-storage.js          # On-device IndexedDB + chrome.storage store & Zero-PII sanitizer
-│   │   └── regex-trilingual.js       # Trilingual (EN/DE/FR) zero-watt manipulation scanner
+│   │   ├── local-storage.js          # IndexedDB + chrome.storage store, Zero-PII sanitizer & Weather snapshots
+│   │   └── regex-trilingual.js       # Trilingual (EN/DE/FR) outrage, cure & exam-panic scanner
 │   ├── content/
 │   │   ├── scrapers/                 # youtube-scraper.js (Watch & Shorts), twitter-scraper.js, reddit-scraper.js, news-scraper.js
-│   │   ├── content-main.js           # Multi-platform content coordinator & spiral check trigger
+│   │   ├── content-main.js           # Multi-platform coordinator, Zen sync, copy-guard & Safe Exit trigger
 │   │   ├── heatmap-highlighter.js    # Interactive click-to-inspect System 1 popover & Calm Mode
-│   │   ├── hud-overlay.js            # Floating HUD, 12s pause, fading prebunking & spiral banner
+│   │   ├── hud-overlay.js            # Floating HUD, adaptive friction, 1-Click Safe Exit & spiral banner
 │   │   ├── flip-feed.js              # "Flip the Feed" inverter + public-interest anchors
-│   │   └── hud-styles.css            # Light/dark HUD, popover, Calm Mode & radar overlay styles
+│   │   └── hud-styles.css            # Light/dark HUD, popover, Safe Exit & Calm Mode styles
 │   ├── background/
 │   │   ├── service-worker.js         # MV3 background worker & AI message dispatcher
 │   │   └── api-bridge.js             # Dual Gemini 2.5 & Groq LLM orchestration
 │   └── popup/
 │       ├── popup.html                # Extension toolbar popup interface
 │       ├── popup.css                 # Extension toolbar popup styles
-│       └── popup.js                  # Mode switcher (Zen vs Trainer), live stats & session log export
+│       └── popup.js                  # Safe optional keys import, Zen/Trainer switcher & Web Checker launch
 ├── assets/
 │   ├── icons/                        # Extension shield icons (16, 48, 128 px)
 │   └── presentation_visuals/         # Visual slide graphics (Slide 02 - Slide 08)
 ├── local/                            # Presentation PPTs, PDF decks & local scripts (gitignored)
 └── tests/
-    └── test-cognitive-engine.js      # Automated unit & white-box test suite (54/54 passing)
+    └── test-cognitive-engine.js      # Automated unit & white-box test suite (78/78 passing)
 ```
 
 ---

@@ -40,8 +40,8 @@
                WHAT WE DO                                  WHAT WE REFUSE
 ┌───────────────────────────────────────┐   ┌───────────────────────────────────────┐
 │ • Detect manipulative framing cues    │   │ ✗ Not the Human Stream                │
-│ • Inject 12 seconds of System 2 delay │   │ ✗ No medical or clinical diagnosis    │
-│ • Ask one Socratic verification query │   │ ✗ No therapy, mood or crisis scoring  │
+│ • Inject 12s System 2 delay (Trainer) │   │ ✗ No medical or clinical diagnosis    │
+│ • Offer 1-Click Safe Exit on 3+ loops │   │ ✗ No therapy, mood or crisis scoring  │
 │ • Surface un-amplified counter-views  │   │ ✗ No content blocking or censorship   │
 └───────────────────────────────────────┘   └───────────────────────────────────────┘
 ```
@@ -63,8 +63,11 @@ Highlighted in DOM         Dilemma Question        Friction Countdown          S
 
 ### 1. Spot (0ms, On-Device)
 - Reads on-screen subtitles (`captionTracks` / ARIA DOM) and metadata across YouTube Watch, YouTube Shorts, X, Reddit, and Web News right in the browser.
-- Pinpoints high-arousal rhetoric (outrage verbs, false certainty, tribal us-vs-them, urgency panic) and tracks **30-minute session-level cognitive spirals** across consecutive pages.
+- Pinpoints high-arousal rhetoric (outrage verbs, miracle health cures, exam-panic rumors, false certainty, tribal us-vs-them) and tracks **30-minute session-level cognitive spirals** across consecutive pages.
 - Clicking any highlighted trigger reveals *why* it hijacks System 1 + a neutral, fact-only rewrite (**Calm Mode** toggle to de-sensationalize the page).
+- **1-Click Safe Exit (Non-Diagnostic Off-Ramp):** When `3+` high-panic, miracle-cure, or distress-framed items appear in one session, CogniShield never diagnoses the student—it calmly offers 1-click links to verified public info (**WHO / NHS**) and free human support (**Tele-MANAS `14416`** in India, **`116 111`** in Europe, or custom campus counseling) plus a 60-second Calm Breather.
+- **Forward-Guard Nudge:** Copying a link or text from high-panic pages shows a gentle *"Pause Before Forwarding"* reminder.
+- **Zero-Install Reach:** Non-technical students on phones or without unpacked extensions can check WhatsApp forwards directly via `src/web-checker/index.html`.
 - Displays subtle ambient temperature indicator (Green / Amber / Red).
 
 ### 2. Ask (Immediate Cognitive Hook + Fading Prebunking)
@@ -89,11 +92,12 @@ Highlighted in DOM         Dilemma Question        Friction Countdown          S
 - Specifically college students who forward unverified claims, emotional outrage, and academic shortcut summaries in class WhatsApp groups, Reddit, X, and YouTube.
 - The harm if we do nothing: peer hysteria, academic integrity violations, and echo-chamber polarization during critical learning years.
 
-### The Second Seat: Faculty Coordinator / Media Literacy Club
-- Like ReViva's clinician seat, CogniShield has a secondary stakeholder: the college media literacy coordinator or student club lead.
-- **Privacy Boundary:** Faculty never see individual browsing history, student identities, or psychological profiles.
-- **What they see:** An anonymous aggregate count:  
-  `[PILOT_N] students participated · [FORWARDS_PAUSED] impulsive reactions paused this week.`
+### The Second Seat: Campus Weather Report (Counselors, Faculty & Student Clubs)
+- Like ReViva's clinician seat, CogniShield has a second seat built right into the **Campus Weather** dashboard tab (`tab-weather`)—without building a tracking server.
+- **Privacy Boundary (`k >= 5`):** Faculty leads, clubs, and counselors never see individual browsing history, URLs, video titles, or psychological profiles. When merging anonymous weekly `.json` snapshots from student cohorts, spikes seen by fewer than 5 students are suppressed automatically.
+- **What they see:** Combined anonymous weekly spikes and intervention counts:  
+  `Spike in Fake Supplement Claims & Exam-Panic Rumors this week · [FORWARDS_PAUSED] impulsive reactions paused across [PILOT_N] students.`
+- This lets student clubs or wellness leads step in **offline** with a quick official clarification or media-literacy workshop.
 
 ---
 
@@ -156,15 +160,14 @@ Highlighted in DOM         Dilemma Question        Friction Countdown          S
     1. OECD Future of Work: Empirical knowledge labor census.
     2. Stanford HAI: Socratic AI interlocutors vs passive summarization.
     3. Harvard EdTech: Evaluating reasoning over static essays.
-  - Across 3+ consecutive high-heat videos/Shorts within 30 minutes, the **Session Spiral Detected** alert surfaces to break the rabbit hole.
+  - Across 3+ consecutive high-heat / miracle-cure / panic videos within 30 minutes, the **Session Spiral Detected** alert and **1-Click Safe Exit** card surface (Tele-MANAS `14416` / EU `116 111` / WHO / NHS / Campus URL) to break the algorithmic loop without diagnosing anyone.
   - User clicks `Explore ↗`: opens YouTube search with zero censorship of the original.
 
 ### 0:50 – 1:15: The Negative Control (The Calm Article That Must NOT Light Up)
 - **Input:** Calm economic report from BBC or Le Monde — *"Central bank holds rates steady following quarterly review."*
-- **Live Behavior:** CogniShield remains calm green (Score 0.0). Zero false-positive highlight spans.
+- **Live Behavior:** CogniShield remains calm green (Score 0.0). Zero false-positive highlight spans and zero Safe Exit alarms.
 - **Judge Takeaway:** Proves the system doesn't cry wolf on ordinary sober journalism.
 
-### 1:15 – 1:30: The Second Seat & Pilot Export
-- User opens dashboard / popup and clicks `Export Local Session Log`.
-- Plain-text record downloads instantly with honest log token `CS-LOG-...` and aggregate pilot placeholders.
+### 1:15 – 1:30: The Second Seat (Campus Weather) & Zero-Install Web Checker
+- User opens the **Campus Weather** tab (`tab-weather`) in the dashboard to preview anonymous weekly topic spikes (`Fake Supplement Claims`, `Exam-Panic Rumors`), `k >= 5` cohort suppression, and export a zero-PII weekly `.json`/`.txt` snapshot (or demonstrates `src/web-checker/index.html` checking Aarav's WhatsApp forward with zero extension install).
 - Closing line: *"CogniShield doesn't fight the algorithm. It upgrades the human."*

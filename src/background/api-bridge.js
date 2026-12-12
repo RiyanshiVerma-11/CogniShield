@@ -11,6 +11,25 @@ export class AIBridge {
     this.groqEndpoint = "https://api.groq.com/openai/v1/chat/completions";
   }
 
+  /**
+   * Defense-in-depth Zero-PII sanitizer before any external LLM prompt leaves the extension.
+   */
+  sanitizeForCloud(rawText) {
+    if (!rawText || typeof rawText !== "string") return "";
+    let clean = rawText
+      .replace(/https?:\/\/[^\s]+/gi, "[LINK]")
+      .replace(/www\.[^\s]+/gi, "[LINK]")
+      .replace(/(@|u\/)[a-zA-Z0-9_-]+/gi, "[USER]")
+      .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/gi, "[EMAIL]")
+      .replace(/\b\d{1,2}:\d{2}(:\d{2})?\b/g, "")
+      .replace(/\b\d+(\.\d+)?([KMBkmb])?\s*(subscribers|views|followers)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const words = clean.split(" ");
+    if (words.length > 300) clean = words.slice(0, 300).join(" ") + "...";
+    return clean;
+  }
+
   buildSystemPrompt(contentPayload) {
     return `You are CogniShield, an epistemic cognitive copilot designed to empower critical thinking and intellectual agency without censorship.
 Analyze the following media content (title, excerpt, or captions):
@@ -226,11 +245,13 @@ Return only the raw JSON object. No markdown fences.`;
 
   async generateFlipFeed(videoTitle, contextPayload = "", options = {}) {
     const isExplicitlyOffline = typeof navigator !== "undefined" && navigator.onLine === false;
-    if (options.forceDemoMode || isExplicitlyOffline) {
+    if (options.forceDemoMode || isExplicitlyOffline || (!options.geminiApiKey && !options.groqApiKey)) {
       return { status: "OFFLINE_FALLBACK" };
     }
 
-    const prompt = this.buildFlipFeedPrompt(videoTitle, contextPayload);
+    const safeTitle = this.sanitizeForCloud(videoTitle);
+    const safeContext = this.sanitizeForCloud(contextPayload);
+    const prompt = this.buildFlipFeedPrompt(safeTitle, safeContext);
     let rawResult = null;
 
     // 1. Try Gemini
@@ -365,18 +386,20 @@ Return only the raw JSON object. No markdown fences.`;
   }
 
   async dispatchAnalysis(contentPayload, options = {}) {
-    // 1. If user forced offline Demo Mode or browser is offline, use Tier 3 offline cache
+    // 1. If user forced offline Demo Mode, is offline, or has no API keys configured, use local engine immediately
     const isExplicitlyOffline = typeof navigator !== "undefined" && navigator.onLine === false;
-    if (options.forceDemoMode || isExplicitlyOffline) {
-      console.log("[CogniShield Bridge] ForceDemoMode enabled or offline. Using Tier 3 Offline Cache.");
+    if (options.forceDemoMode || isExplicitlyOffline || (!options.geminiApiKey && !options.groqApiKey)) {
+      console.log("[CogniShield Bridge] Using Tier 3 Smart Local Engine (offline / key-free mode).");
       return { status: "OFFLINE_CACHE" };
     }
+
+    const safePayload = this.sanitizeForCloud(contentPayload);
 
     // 2. Try Tier 1: Google Gemini 2.5 Flash
     if (options.geminiApiKey) {
       try {
         console.log("[CogniShield Bridge] Requesting Tier 1: Google Gemini Flash...");
-        const result = await this.callGemini(contentPayload, options.geminiApiKey);
+        const result = await this.callGemini(safePayload, options.geminiApiKey);
         return { status: "SUCCESS", tier: "Tier 1: Google Gemini Flash", data: result };
       } catch (geminiErr) {
         console.warn("[CogniShield Bridge] Gemini call failed or rate limited:", geminiErr.message);
@@ -387,7 +410,7 @@ Return only the raw JSON object. No markdown fences.`;
     if (options.groqApiKey) {
       try {
         console.log("[CogniShield Bridge] Falling back to Tier 2: Groq AI...");
-        const result = await this.callGroq(contentPayload, options.groqApiKey);
+        const result = await this.callGroq(safePayload, options.groqApiKey);
         return { status: "SUCCESS", tier: "Tier 2: Groq AI", data: result };
       } catch (groqErr) {
         console.warn("[CogniShield Bridge] Groq fallback failed:", groqErr.message);

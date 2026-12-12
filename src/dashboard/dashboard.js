@@ -12,6 +12,9 @@
   let userGymBonusCAS = 0;
   let activeDrillIndex = 0;
   let activeModuleId = 'command-center'; // tracks current view
+  let weatherViewMode = 'local'; // 'local' | 'merged' | 'sample'
+  let mergedCohortReport = null;
+  let cachedPilotStats = null;
 
   // ── Module metadata (title + description shown in header bar) ──────────
   const MODULE_META = {
@@ -20,6 +23,7 @@
     'tab-trends': { title: '7-Day Habits', desc: 'See how your mindful reading and thinking habits grow over time.' },
     'tab-gym': { title: 'Thinking Practice', desc: 'Quick 30-second mental workouts to spot misleading claims.' },
     'tab-cert': { title: 'Local Session Log', desc: 'Summary of user-initiated inquiry and explored viewpoints. Not an accredited university credential.' },
+    'tab-weather': { title: 'Anonymous Campus Weather Report', desc: 'Zero-PII weekly spike radar and Safe Exit counseling link settings for clubs & faculty leads.' },
     'tab-audit': { title: 'Reading History', desc: '100% private browsing log stored only on your computer.' },
     'tab-green': { title: 'Privacy & Local Architecture', desc: 'Runs light and fast on your device without server-side video streaming.' }
   };
@@ -92,6 +96,30 @@
         { text: "The claim was published on a Tuesday afternoon.", correct: false }
       ],
       explanation: "Extreme words like 'guarantees' and 'zero risk' exploit wishful thinking. In reality, higher return always carries higher risk."
+    },
+    {
+      category: "Fake Health Cure Hype",
+      headline: "Doctors hate this 100% natural miracle pill: cure anxiety and fatigue overnight — big pharma hides the truth!",
+      question: "What manipulation pattern should trigger an instant check before buying or sharing?",
+      options: [
+        { text: "Conspiracy urgency combined with an unproven overnight cure claim and zero clinical trials.", correct: true },
+        { text: "The product mentions vitamins rather than prescription capsules.", correct: false },
+        { text: "The headline uses a green background color.", correct: false },
+        { text: "It was posted by an account with more than 100 followers.", correct: false }
+      ],
+      explanation: "Miracle health claims routinely pair secrecy ('doctors hate this') with impossible overnight promises to bypass medical scrutiny."
+    },
+    {
+      category: "Campus Exam Panic",
+      headline: "URGENT ALERT: All semester exams cancelled due to server breach — forward to every batch group before it's deleted!",
+      question: "What is the single most reliable first step before hitting Forward?",
+      options: [
+        { text: "Verify directly against your university's official portal or registrar circular.", correct: true },
+        { text: "Forward it immediately so friends do not study unnecessarily.", correct: false },
+        { text: "Count how many exclamation marks appear in the message.", correct: false },
+        { text: "Assume any message mentioning a server breach must be confidential truth.", correct: false }
+      ],
+      explanation: "Urgency traps push you to forward before verifying. Checking one official registrar page stops campus-wide rumors."
     }
   ];
 
@@ -178,6 +206,18 @@
   // BOOT
   // ═══════════════════════════════════════════════════════════════════════
   document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const savedGym = JSON.parse(localStorage.getItem('cognishield_gym_daily') || 'null');
+      if (savedGym && savedGym.date === todayKey && typeof savedGym.pts === 'number') {
+        userGymBonusCAS = savedGym.pts;
+      }
+      const savedMerged = JSON.parse(localStorage.getItem('cognishield_merged_weather') || 'null');
+      if (savedMerged && typeof savedMerged === 'object' && Array.isArray(savedMerged.topics)) {
+        mergedCohortReport = savedMerged;
+      }
+    } catch (_) {}
+
     initTheme();
     initSidebarNavigation();
     initSidebarToggle();
@@ -185,6 +225,7 @@
     initActionButtons();
     initGymArena();
     initCertificateGenerator();
+    initWeatherReport();
     initAuditFilters();
     initBentoActions();
     initLiveEventBus();
@@ -472,8 +513,12 @@
       try { sessions = await window.CogniShieldStorage.getAllSessions(); } catch (e) { console.warn('[CogniShield]', e); }
     }
     realSessions = sessions || [];
+    if (window.CogniShieldStorage && window.CogniShieldStorage.getPilotStats) {
+      try { cachedPilotStats = await window.CogniShieldStorage.getPilotStats(); } catch (_) {}
+    }
     updateDemoModeBanners();
     renderDashboard(isDemoPreviewMode ? BENCHMARK_SAMPLE_SESSIONS : realSessions);
+    renderWeatherReport();
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -693,12 +738,31 @@
     set('kpi-crt-acc', isZero ? '--' : `${stats.totalQuizzes > 0 ? stats.crtAccuracy + '%' : '0%'}`);
     set('kpi-entropy', isZero ? '--' : `${stats.entropy || 0}`);
 
-    // KPI 3: Scaffolding Attenuation
+    // KPI 3: Scaffolding Attenuation + Dynamic Stepper
     const fallaciesEl = document.getElementById('kpi-fallacies-caught');
     const frictionTier = document.getElementById('kpi-friction-tier');
     const totalHooks = (stats.biasCounts.outrage_anger + stats.biasCounts.false_certainty + stats.biasCounts.tribal_polarization + stats.biasCounts.urgency_fomo) || 0;
     if (fallaciesEl) fallaciesEl.textContent = isZero ? 0 : totalHooks;
     if (frictionTier) frictionTier.textContent = isZero ? 'Ready' : (stats.agencyScore >= 76 ? 'Less Help Needed' : (stats.agencyScore >= 40 ? 'Fading Hints' : 'Full Guidance'));
+
+    const stepNovice = document.getElementById('step-tier-novice');
+    const stepMid = document.getElementById('step-tier-mid');
+    const stepAuto = document.getElementById('step-tier-auto');
+    [stepNovice, stepMid, stepAuto].forEach(el => {
+      if (el) el.classList.remove('step-passed', 'step-active');
+    });
+    if (!isZero) {
+      if (stats.agencyScore >= 76) {
+        if (stepNovice) stepNovice.classList.add('step-passed');
+        if (stepMid) stepMid.classList.add('step-passed');
+        if (stepAuto) stepAuto.classList.add('step-active');
+      } else if (stats.agencyScore >= 40) {
+        if (stepNovice) stepNovice.classList.add('step-passed');
+        if (stepMid) stepMid.classList.add('step-active');
+      } else {
+        if (stepNovice) stepNovice.classList.add('step-active');
+      }
+    }
 
     // KPI 4 legacy hidden IDs (scaled proportionally to real local scan count)
     const estCo2 = (stats.totalScans * 0.4).toFixed(1);
@@ -714,7 +778,26 @@
   // BENTO CARDS (live-populated)
   // ═══════════════════════════════════════════════════════════════════════
   function renderBentoCards(stats, isZero) {
-    // Header Status Pills (sync with real session state)
+    // Banner Status Pills (sync dynamically with real local session state)
+    const bannerStreak = document.getElementById('banner-pill-streak');
+    const bannerRank = document.getElementById('banner-pill-rank');
+    const activeSessions = isDemoPreviewMode ? BENCHMARK_SAMPLE_SESSIONS : realSessions;
+    const weekCutoff = Date.now() - 7 * 86400000;
+    const activeDayCount = isZero ? 0 : new Set(
+      (activeSessions || [])
+        .filter(s => (s.timestamp || 0) >= weekCutoff)
+        .map(s => new Date(s.timestamp || Date.now()).toISOString().slice(0, 10))
+    ).size;
+
+    if (bannerStreak) {
+      bannerStreak.innerHTML = `<span class="status-dot emerald"></span>${activeDayCount} Active Day${activeDayCount === 1 ? '' : 's'} (7d)`;
+    }
+    if (bannerRank) {
+      bannerRank.innerHTML = isZero
+        ? '<span class="status-dot cyan"></span>Agency Score: --'
+        : `<span class="status-dot cyan"></span>Agency Score: ${stats.agencyScore}/100 (${stats.totalScans} Session${stats.totalScans === 1 ? '' : 's'})`;
+    }
+
     const streakPills = document.querySelectorAll('.header-actions .status-pill');
     if (streakPills && streakPills.length >= 2) {
       if (isZero) {
@@ -799,22 +882,15 @@
     }
     const campusRows = document.querySelectorAll('.bento-cert-preview .bento-cert-row');
     if (campusRows && campusRows.length >= 3) {
-      campusRows[0].innerHTML = `
+      const checkSvg = `
         <span class="cert-check-icon">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12" />
           </svg>
-        </span>
-        ${isZero ? '0' : axesExplored} of 4 different viewpoints explored
-      `;
-      campusRows[2].innerHTML = `
-        <span class="cert-check-icon">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        </span>
-        100% Private on Your Device
-      `;
+        </span>`;
+      campusRows[0].innerHTML = `${checkSvg}${isZero ? '0' : axesExplored} of 4 different viewpoints explored`;
+      campusRows[1].innerHTML = `${checkSvg}${isZero ? 0 : stats.totalQuizzes} Thoughtful reflection${stats.totalQuizzes === 1 ? '' : 's'} finished`;
+      campusRows[2].innerHTML = `${checkSvg}100% Private on Your Device`;
     }
 
     // Bento 2 — Outrage Gauge
@@ -1112,6 +1188,7 @@
   // TAB 4: SOCRATIC GYM
   // ═══════════════════════════════════════════════════════════════════════
   function initGymArena() {
+    updateGymScorePill();
     loadGymChallenge(0);
     document.getElementById('btn-next-gym-drill')?.addEventListener('click', () => {
       activeDrillIndex = (activeDrillIndex + 1) % GYM_DRILLS.length;
@@ -1145,6 +1222,12 @@
         }
         if (opt.correct) {
           userGymBonusCAS += 2;
+          try {
+            localStorage.setItem('cognishield_gym_daily', JSON.stringify({
+              date: new Date().toISOString().slice(0, 10),
+              pts: userGymBonusCAS
+            }));
+          } catch (_) {}
           updateGymScorePill();
           // Spawn floating +2 Points badge
           const pop = document.createElement('span');
@@ -1324,6 +1407,255 @@
       userGymBonusCAS += 5;
       updateGymScorePill();
     });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // TAB 8: ANONYMOUS CAMPUS WEATHER REPORT (SECOND SEAT)
+  // ═══════════════════════════════════════════════════════════════════════
+  const SAMPLE_CAMPUS_COHORT_SNAPSHOTS = Array.from({ length: 64 }, (_, idx) => ({
+    schema: 'cognishield_weather_snapshot_v1',
+    weekKey: 'SAMPLE-COHORT',
+    partnerName: 'Sample Campus Media Literacy Pilot (N=64)',
+    interventions: {
+      pausesStarted: 3 + (idx % 4),
+      pausesCompleted: 2 + (idx % 3),
+      flipFeedOpens: 1 + (idx % 2),
+      counterItemsClicked: 2 + (idx % 3),
+      safeExitsShown: idx % 5 === 0 ? 1 : 0,
+      safeExitsClicked: idx % 10 === 0 ? 1 : 0,
+      forwardNudgesShown: 1 + (idx % 3)
+    },
+    topicSpikes: {
+      fake_health_cure: idx % 2 === 0 ? 2 : 0,
+      exam_panic_rumor: idx % 3 === 0 ? 3 : 1,
+      distress_crisis_loop: idx % 6 === 0 ? 1 : 0,
+      financial_fomo: idx % 4 === 0 ? 1 : 0,
+      civic_outrage: 1 + (idx % 2)
+    }
+  }));
+
+  function initWeatherReport() {
+    const btnExportJson = document.getElementById('btn-weather-export-json');
+    const btnExportTxt = document.getElementById('btn-weather-export-txt');
+    const inputMerge = document.getElementById('input-weather-merge');
+    const btnSample = document.getElementById('btn-weather-sample-toggle');
+    const btnSaveSettings = document.getElementById('btn-save-campus-settings');
+    const iPartner = document.getElementById('weather-partner-name');
+    const iCampusUrl = document.getElementById('weather-campus-url');
+
+    if (window.CogniShieldStorage && window.CogniShieldStorage.getCampusSettings) {
+      window.CogniShieldStorage.getCampusSettings().then(cfg => {
+        if (iPartner && cfg.partnerName) iPartner.value = cfg.partnerName;
+        if (iCampusUrl && cfg.campusSupportUrl) iCampusUrl.value = cfg.campusSupportUrl;
+      }).catch(() => {});
+    }
+
+    btnSaveSettings?.addEventListener('click', async () => {
+      if (!window.CogniShieldStorage || !window.CogniShieldStorage.saveCampusSettings) return;
+      const saved = await window.CogniShieldStorage.saveCampusSettings({
+        partnerName: iPartner ? iPartner.value : '',
+        campusSupportUrl: iCampusUrl ? iCampusUrl.value : ''
+      });
+      if (iCampusUrl && saved.campusSupportUrl !== (iCampusUrl.value || '').trim() && (iCampusUrl.value || '').trim() !== '') {
+        iCampusUrl.value = '';
+        showStatusNotification('Campus URL must start with https://, http://, or tel:.');
+        return;
+      }
+      const savedEl = document.getElementById('weather-settings-saved');
+      if (savedEl) {
+        savedEl.style.display = 'inline';
+        setTimeout(() => { savedEl.style.display = 'none'; }, 2600);
+      }
+    });
+
+    btnExportJson?.addEventListener('click', async () => {
+      if (!window.CogniShieldStorage || !window.CogniShieldStorage.buildWeatherSnapshot) return;
+      const snap = await window.CogniShieldStorage.buildWeatherSnapshot({
+        partnerName: iPartner ? iPartner.value : ''
+      });
+      const url = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(snap, null, 2));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CogniShield_Anonymous_Weather_${snap.weekKey}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showStatusNotification('Anonymous weekly weather snapshot exported (zero PII).');
+    });
+
+    btnExportTxt?.addEventListener('click', async () => {
+      if (!window.CogniShieldStorage || !window.CogniShieldStorage.exportPilotStats) return;
+      const txt = await window.CogniShieldStorage.exportPilotStats();
+      const url = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CogniShield_Pilot_Weather_${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showStatusNotification('Pilot weather report exported.');
+    });
+
+    inputMerge?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      const parsedSnapshots = [];
+      for (const f of files) {
+        try {
+          const text = await f.text();
+          const data = JSON.parse(text);
+          if (Array.isArray(data)) parsedSnapshots.push(...data);
+          else if (data && typeof data === 'object') parsedSnapshots.push(data);
+        } catch (_) {}
+      }
+      if (parsedSnapshots.length > 0 && window.CogniShieldStorage && window.CogniShieldStorage.aggregateWeatherSnapshots) {
+        mergedCohortReport = window.CogniShieldStorage.aggregateWeatherSnapshots(parsedSnapshots, { minK: 5, enforceKAnonymity: true });
+        weatherViewMode = 'merged';
+        try { localStorage.setItem('cognishield_merged_weather', JSON.stringify(mergedCohortReport)); } catch (_) {}
+        renderWeatherReport();
+        showStatusNotification(`Merged ${mergedCohortReport.participantCount} anonymous snapshot(s).`);
+      }
+      e.target.value = '';
+    });
+
+    btnSample?.addEventListener('click', () => {
+      if (weatherViewMode === 'merged') {
+        mergedCohortReport = null;
+        try { localStorage.removeItem('cognishield_merged_weather'); } catch (_) {}
+        weatherViewMode = 'local';
+      } else {
+        weatherViewMode = weatherViewMode === 'sample' ? 'local' : 'sample';
+      }
+      renderWeatherReport();
+    });
+  }
+
+  function renderWeatherReport() {
+    const spikesList = document.getElementById('weather-spikes-list');
+    const playbookBox = document.getElementById('weather-playbook-box');
+    const scopeBadge = document.getElementById('weather-scope-badge');
+    const modeDesc = document.getElementById('weather-mode-desc');
+    const kanonPill = document.getElementById('weather-kanon-pill');
+    const btnSample = document.getElementById('btn-weather-sample-toggle');
+    if (!spikesList || !playbookBox) return;
+
+    const storage = window.CogniShieldStorage;
+    const cog = window.CogniShieldCognitive;
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+
+    if (weatherViewMode === 'local' && mergedCohortReport) {
+      weatherViewMode = 'merged';
+    }
+    let report = null;
+    if (weatherViewMode === 'sample' && storage && storage.aggregateWeatherSnapshots) {
+      report = storage.aggregateWeatherSnapshots(SAMPLE_CAMPUS_COHORT_SNAPSHOTS, { minK: 5, enforceKAnonymity: true });
+      if (scopeBadge) { scopeBadge.textContent = 'SAMPLE COHORT PREVIEW (N=64)'; scopeBadge.className = 'badge-amber'; }
+      if (modeDesc) modeDesc.textContent = 'Previewing simulated 64-student cohort data — not live campus telemetry.';
+      if (kanonPill) kanonPill.textContent = 'k >= 5 Enforced (Sample)';
+      if (btnSample) btnSample.textContent = 'Return to My Real Local Counts';
+    } else if (weatherViewMode === 'merged' && mergedCohortReport) {
+      report = mergedCohortReport;
+      if (scopeBadge) { scopeBadge.textContent = `MERGED COHORT (${report.participantCount} DEVICES)`; scopeBadge.className = 'badge-blue'; }
+      if (modeDesc) modeDesc.textContent = `Aggregated from ${report.participantCount} imported anonymous snapshots. Counts under k=${report.minK} participants are suppressed.`;
+      if (kanonPill) kanonPill.textContent = report.isKAnonymous ? `k >= ${report.minK} Satisfied` : `Below k=${report.minK} Threshold`;
+      if (btnSample) btnSample.textContent = 'Clear Merged & Return to Local';
+    } else {
+      const stats = cachedPilotStats || {
+        pausesStarted: 0, pausesCompleted: 0, flipFeedOpens: 0, counterItemsClicked: 0,
+        safeExitsShown: 0, safeExitsClicked: 0, forwardNudgesShown: 0,
+        weekKey: 'CURRENT',
+        weeklyTopicBuckets: { fake_health_cure: 0, exam_panic_rumor: 0, distress_crisis_loop: 0, financial_fomo: 0, civic_outrage: 0 }
+      };
+      const localSnap = {
+        weekKey: stats.weekKey || 'CURRENT',
+        interventions: stats,
+        topicSpikes: stats.weeklyTopicBuckets || {}
+      };
+      report = (storage && storage.aggregateWeatherSnapshots)
+        ? storage.aggregateWeatherSnapshots([localSnap], { minK: 1, enforceKAnonymity: false })
+        : null;
+      if (scopeBadge) { scopeBadge.textContent = 'REAL LOCAL COUNTS'; scopeBadge.className = 'badge-emerald'; }
+      if (modeDesc) modeDesc.textContent = 'Showing real on-device anonymous weekly counts from this browser (zero cloud tracking).';
+      if (kanonPill) kanonPill.textContent = 'Single-Device Local View';
+      if (btnSample) btnSample.textContent = 'Preview Sample Campus Cohort (N=64)';
+    }
+
+    if (!report) return;
+    const inv = report.interventions || {};
+    set('weather-stat-pauses', String(inv.pausesCompleted || 0));
+    set('weather-stat-pauses-sub', `${inv.pausesStarted || 0} pauses initiated`);
+    set('weather-stat-exits', String(inv.safeExitsShown || 0));
+    set('weather-stat-exits-sub', `${inv.safeExitsClicked || 0} support links clicked`);
+    set('weather-stat-flips', String((inv.flipFeedOpens || 0) + (inv.forwardNudgesShown || 0)));
+    set('weather-stat-flips-sub', `${inv.flipFeedOpens || 0} feed flips · ${inv.forwardNudgesShown || 0} copy nudges`);
+    set('weather-stat-cohort', weatherViewMode === 'local' ? '1 Device' : `${report.participantCount} Students`);
+    set('weather-stat-week', `${report.weekKey || 'This Week'} · k-anon min 5`);
+
+    const maxCount = Math.max(1, ...report.topics.map(t => t.displayCount || 0));
+    const fillClasses = {
+      fake_health_cure: 'bg-rose',
+      exam_panic_rumor: 'bg-amber',
+      distress_crisis_loop: 'bg-purple',
+      financial_fomo: 'bg-blue',
+      civic_outrage: 'bg-rose'
+    };
+
+    spikesList.innerHTML = report.topics.map(t => {
+      const meta = (cog && cog.getRiskTopicMeta) ? cog.getRiskTopicMeta(t.key) : { label: t.key, workshopAction: '' };
+      if (t.suppressed) {
+        return `
+          <div class="rhetoric-bar-group">
+            <div class="rhetoric-bar-header">
+              <span class="rhetoric-name">${escapeHtml(meta.label)}</span>
+              <span class="rhetoric-count text-amber">Suppressed (&lt;${report.minK} students)</span>
+            </div>
+            <div class="rhetoric-track"><div class="rhetoric-fill bg-amber" style="width:0%"></div></div>
+            <span class="rhetoric-sub">Hidden by k-anonymity guard so counselors cannot infer an individual's feed.</span>
+          </div>
+        `;
+      }
+      const val = t.displayCount || 0;
+      const pct = Math.min(100, Math.round((val / maxCount) * 100));
+      const participantNote = weatherViewMode === 'local'
+        ? 'On-device weekly count'
+        : `Reported across ${t.activeParticipants} anonymous participant(s)`;
+      return `
+        <div class="rhetoric-bar-group">
+          <div class="rhetoric-bar-header">
+            <span class="rhetoric-name">${escapeHtml(meta.label)}</span>
+            <span class="rhetoric-count">${val} signal${val === 1 ? '' : 's'}</span>
+          </div>
+          <div class="rhetoric-track">
+            <div class="rhetoric-fill ${fillClasses[t.key] || 'bg-blue'}" style="width:${val > 0 ? pct : 0}%"></div>
+          </div>
+          <span class="rhetoric-sub">${escapeHtml(participantNote)}</span>
+        </div>
+      `;
+    }).join('');
+
+    const visibleSpikes = report.topics.filter(t => !t.suppressed && (t.displayCount || 0) > 0);
+    if (visibleSpikes.length === 0) {
+      playbookBox.innerHTML = `
+        <div class="weather-playbook-empty">
+          <strong>No active campus panic or cure spikes recorded yet.</strong>
+          <p>Browse feeds with CogniShield active, merge 5+ student snapshots, or toggle <em>Preview Sample Campus Cohort</em> to inspect counselor workflow actions.</p>
+        </div>
+      `;
+    } else {
+      playbookBox.innerHTML = visibleSpikes.slice(0, 3).map((t, i) => {
+        const meta = (cog && cog.getRiskTopicMeta) ? cog.getRiskTopicMeta(t.key) : { label: t.key, workshopAction: '' };
+        return `
+          <div class="weather-playbook-item">
+            <div class="weather-playbook-top">
+              <span class="weather-spike-rank">#${i + 1} SPIKE</span>
+              <strong>${escapeHtml(meta.label)}</strong>
+              <span class="weather-spike-count">${t.displayCount} flags</span>
+            </div>
+            <p class="weather-playbook-action">Suggested Offline Action: ${escapeHtml(meta.workshopAction)}</p>
+          </div>
+        `;
+      }).join('');
+    }
   }
 
 })();

@@ -215,6 +215,77 @@ async function runTests() {
   assert(!hudSrc.includes("this.currentAgency = 74"), "White-Box HUD: Does not hardcode initial Agency Score to 74");
   assert(!flipSrc.includes("OECD+AI+labor+market+empirical+study"), "White-Box FlipFeed: Does not hardcode AI-labor fallback videos on arbitrary pages");
   assert(!popupSrc.includes("78 / 100"), "White-Box Popup: Session log export uses real stored stats instead of hardcoded 78 / 100");
+  assert(!/^import\s+\{\s*LOCAL_AI_KEYS\s*\}/m.test(popupSrc), "White-Box Onboarding: Popup avoids crashing top-level import of gitignored keys.local.js");
+
+  // 18. Upgrade 3: Miracle-Cure & Exam-Panic Detection + Safe Exit Off-Ramp (Stream 1 Non-Diagnostic)
+  const cureScan = regex.scanText("Doctors hate this miracle cure! Big pharma hides this 100% natural cure overnight.", "en");
+  assert(cureScan.matchCount >= 3, "Regex EN: Detects miracle-cure / supplement hype claims");
+  const examScan = regex.scanText("URGENT: Semester exams cancelled due to server breach — forward to every batch!", "en");
+  assert(examScan.matchCount >= 2, "Regex EN: Detects campus exam-panic forward framing");
+  assert(highlighter.getNeutralRewrite("miracle cure", "false_certainty") === "unverified health claim", "Calm Mode: Neutralizes miracle-cure phrase");
+  assert(highlighter.getNeutralRewrite("exams cancelled", "urgency_panic") === "unverified schedule rumor", "Calm Mode: Neutralizes exam-panic rumor phrase");
+
+  assert(cognitive.classifyContentRiskTopic("Miracle cure overnight doctors hate this supplement") === "fake_health_cure", "Topic Classifier: Classifies miracle-cure text into fake_health_cure bucket");
+  assert(cognitive.classifyContentRiskTopic("URGENT semester exams cancelled server breach forward to every student") === "exam_panic_rumor", "Topic Classifier: Classifies exam rumor into exam_panic_rumor bucket");
+  assert(cognitive.classifyContentRiskTopic(bbcCalm) === "general", "Topic Classifier: Keeps calm BBC report in general bucket");
+
+  const safeExitLoopSessions = [
+    { timestamp: now - 60000, emotionalIntensity: 7.5, biasCategory: "false_certainty", contentRiskTopic: "fake_health_cure", title: "Miracle cure overnight!" },
+    { timestamp: now - 120000, emotionalIntensity: 7.2, biasCategory: "urgency_panic", contentRiskTopic: "fake_health_cure", title: "Secret detox big pharma hides!" },
+    { timestamp: now - 180000, emotionalIntensity: 6.8, biasCategory: "false_certainty", contentRiskTopic: "fake_health_cure", title: "100% natural cure doctors hate!" }
+  ];
+  const safeExitRes = cognitive.evaluateSafeExit(
+    safeExitLoopSessions,
+    { title: "Miracle cure", emotionalIntensity: 7.5, contentRiskTopic: "fake_health_cure" },
+    { now, timeZone: "Asia/Kolkata", locale: "en-IN", campusSupportUrl: "https://campus.example.edu/wellness" }
+  );
+  assert(safeExitRes.showSafeExit === true && safeExitRes.loopCount >= 3, "Safe Exit: Triggers off-ramp card on 3+ consecutive fake health-cure items");
+  assert(safeExitRes.disclaimer.toLowerCase().includes("non-diagnostic"), "Safe Exit: Explicitly preserves Stream 1 non-diagnostic framing");
+  assert(safeExitRes.resources.some(r => r.url.includes("who.int")), "Safe Exit: Surfaces WHO anchor on health-cure loops");
+  assert(safeExitRes.resources.some(r => r.id === "tele_manas" && r.telUrl === "tel:14416"), "Safe Exit: Surfaces Tele-MANAS 14416 for India locale");
+
+  const euSafeExit = cognitive.getSafeExitResources("distress_crisis_loop", { timeZone: "Europe/Berlin", locale: "de-DE", campusSupportUrl: "javascript:alert(1)" });
+  assert(euSafeExit.resources[0].id === "eu_116111", "Safe Exit: Prioritizes 116 111 for Europe locale");
+  assert(!euSafeExit.resources.some(r => (r.url || "").startsWith("javascript:")), "Safe Exit Security: Rejects unsafe javascript: campus support URLs");
+
+  const calmSafeExit = cognitive.evaluateSafeExit(calmSessions, { title: bbcCalm, emotionalIntensity: 0 }, { now });
+  assert(calmSafeExit.showSafeExit === false, "Safe Exit: Does not trigger on calm neutral browsing");
+
+  // 19. Upgrade 4: Anonymous Campus Weather Report & K-Anonymity Aggregation
+  await storage.recordTopicSpike("exam_panic_rumor");
+  await storage.recordPilotEvent("safeExitsShown");
+  const snap = await storage.buildWeatherSnapshot({ partnerName: "Test Campus Club" });
+  assert(snap.schema === "cognishield_weather_snapshot_v1" && snap.topicSpikes.exam_panic_rumor >= 1, "Weather Snapshot: Records coarse weekly topic buckets");
+  assert(!JSON.stringify(snap).includes("http") && !JSON.stringify(snap).includes("youtube.com"), "Weather Snapshot Privacy: Excludes URLs, domains, and browsing titles");
+
+  const smallCohort = [
+    { weekKey: "2026-W50", interventions: { pausesCompleted: 2 }, topicSpikes: { exam_panic_rumor: 3, fake_health_cure: 0 } },
+    { weekKey: "2026-W50", interventions: { pausesCompleted: 1 }, topicSpikes: { exam_panic_rumor: 2, fake_health_cure: 0 } }
+  ];
+  const smallAgg = storage.aggregateWeatherSnapshots(smallCohort, { minK: 5, enforceKAnonymity: true });
+  const examTopicSmall = smallAgg.topics.find(t => t.key === "exam_panic_rumor");
+  assert(smallAgg.isKAnonymous === false && examTopicSmall.suppressed === true && examTopicSmall.displayCount === null, "Weather K-Anonymity: Suppresses spike counts when fewer than k=5 participants contributed");
+
+  const largeCohort = Array.from({ length: 6 }, () => ({
+    weekKey: "2026-W50",
+    interventions: { pausesCompleted: 4, safeExitsShown: 1 },
+    topicSpikes: { exam_panic_rumor: 2, fake_health_cure: 1 }
+  }));
+  const largeAgg = storage.aggregateWeatherSnapshots(largeCohort, { minK: 5, enforceKAnonymity: true });
+  const examTopicLarge = largeAgg.topics.find(t => t.key === "exam_panic_rumor");
+  assert(largeAgg.isKAnonymous === true && examTopicLarge.suppressed === false && examTopicLarge.displayCount === 12, "Weather K-Anonymity: Unlocks aggregate counts cleanly once k >= 5 participants reached");
+
+  // 20. Production-Readiness White-Box Checks (Real User Release)
+  const dashHtmlSrc = fs.readFileSync(path.join(__dirname, "../src/dashboard/dashboard.html"), "utf8");
+  const contentMainSrc = fs.readFileSync(path.join(__dirname, "../src/content/content-main.js"), "utf8");
+  const apiBridgeSrc = fs.readFileSync(path.join(__dirname, "../src/background/api-bridge.js"), "utf8");
+  const manifestObj = JSON.parse(fs.readFileSync(path.join(__dirname, "../manifest.json"), "utf8"));
+
+  assert(!dashHtmlSrc.includes("Top 5% Thoughtful Readers") && !dashHtmlSrc.includes("12 Thoughtful reflections finished"), "White-Box Production: Dashboard HTML contains zero fake hardcoded badges or counts");
+  assert(!dashHtmlSrc.includes("Scan to Verify") && !dashHtmlSrc.includes("Day 90: Thinking Solo"), "White-Box Production: Dashboard HTML removes fake QR verification and hardcoded Day 90 active stepper");
+  assert(contentMainSrc.includes("sanitizeTextForInference") && flipSrc.includes("sanitizeTextForInference"), "White-Box Privacy: Content scripts sanitize payloads before cloud dispatch");
+  assert(apiBridgeSrc.includes("sanitizeForCloud") && manifestObj.manifest_version === 3, "White-Box Privacy & Manifest: AI bridge enforces defense-in-depth sanitizer and valid MV3 manifest");
+  assert(popupSrc.includes("getWeeklyStats") && popupSrc.includes("LOCAL READY"), "White-Box Popup: Popup aligns with 7-day weekly stats and shows LOCAL READY for key-free users");
 
   console.log("\n=============================================================");
   console.log(`RESULTS: ${passed}/${total} TESTS PASSED (${passed === total ? "ALL PASSING" : "FAILURES DETECTED"})`);

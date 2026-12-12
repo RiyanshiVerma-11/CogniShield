@@ -427,6 +427,271 @@ class CognitiveEngine {
 
     return anchors.slice(0, 2);
   }
+
+  /**
+   * Classifies CONTENT (never user mental health) into coarse anonymous topic buckets
+   * for Safe Exit routing and Campus Weather Report aggregation.
+   */
+  classifyContentRiskTopic(text = "") {
+    const t = (text || "").toLowerCase();
+    if (!t.trim()) return "general";
+
+    if (/(miracle cure|miracle diet|secret cure|cure overnight|magic pill|secret detox|doctors hate|big pharma|100% natural cure|supplement scam|toxic vaccine|wunderheilmittel|remède miracle|weight loss hack|cure cancer|cure anxiety)/i.test(t)) {
+      return "fake_health_cure";
+    }
+    if (/(exams?\s*(cancelled|canceled|postponed|leaked)|paper leaked|question paper|server breach|university shut ?down|forward to every|campus lockdown rumor|prüfungen abgesagt|examens annulés)/i.test(t)) {
+      return "exam_panic_rumor";
+    }
+    if (/(hopeless|can'?t go on|no reason to live|end it all|self[- ]harm|suicid|panic attack|breaking down|everyone hates me|overwhelming distress|burnout crisis|feel like giving up)/i.test(t)) {
+      return "distress_crisis_loop";
+    }
+    if (/(guaranteed \d+% return|zero downside risk|get rich quick|crypto crash imminent|withdraw your money|financial ruin tomorrow|instant profit scheme)/i.test(t)) {
+      return "financial_fomo";
+    }
+    if (/(outrage|treason|traitor|corrupt elite|collapse imminent|before it'?s deleted|urgent alert|widespread panic|hoax|volksverrat|scandale absolu|complot)/i.test(t)) {
+      return "civic_outrage";
+    }
+    return "general";
+  }
+
+  /**
+   * Human-readable labels & counselor workshop prompts for coarse anonymous topic buckets.
+   */
+  getRiskTopicMeta(topicBucket = "general") {
+    const meta = {
+      fake_health_cure: {
+        label: "Fake Health & Supplement Claims",
+        shortLabel: "Fake Cure / Supplement Hype",
+        workshopAction: "Share verified WHO/NHS nutrition & supplement myth-buster infographic in campus channels."
+      },
+      exam_panic_rumor: {
+        label: "Exam & Campus Panic Rumors",
+        shortLabel: "Exam / Admin Panic Rumors",
+        workshopAction: "Post a pinned official registrar verification channel reminder before exam week."
+      },
+      distress_crisis_loop: {
+        label: "High-Panic & Fear-Bait Algorithm Loops",
+        shortLabel: "Panic / Distress Algorithm Loops",
+        workshopAction: "Run a campus media-literacy briefing on breaking panic loops and share optional support channels (Tele-MANAS 14416 / 116 111)."
+      },
+      financial_fomo: {
+        label: "Financial & Crypto Scam FOMO",
+        shortLabel: "Financial / Scam FOMO",
+        workshopAction: "Host a 15-min peer briefing on guaranteed-return & internship fee scams."
+      },
+      civic_outrage: {
+        label: "High-Arousal Outrage & Fear Loops",
+        shortLabel: "Outrage & Polarization Loops",
+        workshopAction: "Run a quick 'Pause 12s Before Forwarding' media literacy exercise in student clubs."
+      },
+      general: {
+        label: "General Web Reading",
+        shortLabel: "General Reading",
+        workshopAction: "Continue standard critical-thinking and multi-perspective reading habits."
+      }
+    };
+    return meta[topicBucket] || meta.general;
+  }
+
+  /**
+   * Returns vetted, non-diagnostic 1-click real-world off-ramp links localized by timezone/locale.
+   * Never diagnoses the user; connects feed loops strictly to optional public support & verified medical hubs.
+   */
+  getSafeExitResources(topicBucket = "general", options = {}) {
+    let locale = options.locale || "";
+    let timeZone = options.timeZone || "";
+    try {
+      if (!locale && typeof navigator !== "undefined" && navigator.language) {
+        locale = navigator.language;
+      }
+      if (!timeZone && typeof Intl !== "undefined" && Intl.DateTimeFormat) {
+        timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      }
+    } catch (_) {}
+
+    const isIndia = /kolkata|calcutta|india/i.test(timeZone) || /(-in$|^hi\b)/i.test(locale);
+    const isEurope = /europe\//i.test(timeZone) || /^(de|fr|es|it|nl|pl|sv|pt)/i.test(locale);
+
+    const safeCampusUrl = (typeof options.campusSupportUrl === "string" && /^https?:\/\/|^tel:/i.test(options.campusSupportUrl.trim()))
+      ? options.campusSupportUrl.trim()
+      : "";
+
+    const links = [];
+
+    if (topicBucket === "fake_health_cure") {
+      links.push(
+        {
+          id: "who_health",
+          label: "WHO Health Facts",
+          sublabel: "World Health Organization guidance",
+          url: "https://www.who.int/health-topics",
+          kind: "verified_info"
+        },
+        {
+          id: "nhs_az",
+          label: "NHS Conditions A–Z",
+          sublabel: "Evidence-based clinical reference",
+          url: "https://www.nhs.uk/conditions/",
+          kind: "verified_info"
+        }
+      );
+    }
+
+    const indiaHelpline = {
+      id: "tele_manas",
+      label: "Tele-MANAS 14416 (India)",
+      sublabel: "24/7 free & confidential govt. support",
+      url: "https://telemanas.mohfw.gov.in/",
+      telUrl: "tel:14416",
+      kind: "helpline"
+    };
+
+    const euHelpline = {
+      id: "eu_116111",
+      label: "Helpline 116 111 (Europe)",
+      sublabel: "Free confidential youth support",
+      url: "https://childhelplineinternational.org/",
+      telUrl: "tel:116111",
+      kind: "helpline"
+    };
+
+    const globalHelpline = {
+      id: "find_helpline",
+      label: "Find A Helpline (Global)",
+      sublabel: "Free confidential local support directory",
+      url: "https://findahelpline.com/",
+      kind: "helpline"
+    };
+
+    if (isIndia) {
+      links.push(indiaHelpline, euHelpline);
+    } else if (isEurope) {
+      links.push(euHelpline, indiaHelpline);
+    } else {
+      links.push(indiaHelpline, euHelpline, globalHelpline);
+    }
+
+    if (safeCampusUrl) {
+      links.push({
+        id: "campus_counseling",
+        label: "Campus Counseling & Support",
+        sublabel: "Optional campus helpdesk / student support",
+        url: safeCampusUrl,
+        kind: "campus"
+      });
+    } else if (topicBucket !== "fake_health_cure") {
+      links.push({
+        id: "who_public",
+        label: "WHO Public Health Info",
+        sublabel: "Non-algorithmic institutional reference",
+        url: "https://www.who.int/health-topics",
+        kind: "verified_info"
+      });
+    }
+
+    return {
+      regionDetected: isIndia ? "India" : (isEurope ? "Europe" : "International"),
+      resources: links.slice(0, 4)
+    };
+  }
+
+  /**
+   * Evaluates whether a student has entered a 3+ high-panic / fake health-cure / distress video loop
+   * within a session window, surfacing a calm non-diagnostic Safe Exit card.
+   */
+  evaluateSafeExit(sessions = [], currentContext = {}, options = {}) {
+    const windowMinutes = options.windowMinutes || 30;
+    const minLoopCount = options.minLoopCount || 3;
+    const now = options.now || Date.now();
+    const cutoff = now - windowMinutes * 60 * 1000;
+
+    const currentText = `${currentContext.title || ""} ${currentContext.textPayload || ""}`.trim();
+    const currentTopic = currentContext.contentRiskTopic && currentContext.contentRiskTopic !== "general"
+      ? currentContext.contentRiskTopic
+      : this.classifyContentRiskTopic(currentText);
+    const currentIntensity = typeof currentContext.emotionalIntensity === "number" ? currentContext.emotionalIntensity : 0;
+
+    const spiral = this.detectCognitiveSpiral(sessions, {
+      windowMinutes,
+      minStreak: minLoopCount,
+      heatThreshold: 4.0,
+      now
+    });
+
+    const recent = Array.isArray(sessions)
+      ? sessions
+          .filter(s => s && typeof s.timestamp === "number" && s.timestamp >= cutoff)
+          .sort((a, b) => b.timestamp - a.timestamp)
+      : [];
+
+    // Count recent high-panic, fake-cure, exam-panic, or distress items in the session window
+    const highRiskBuckets = new Set(["fake_health_cure", "exam_panic_rumor", "distress_crisis_loop", "financial_fomo"]);
+    let loopCount = 0;
+    const bucketTallies = {};
+
+    for (const s of recent) {
+      const sTopic = s.contentRiskTopic && s.contentRiskTopic !== "general"
+        ? s.contentRiskTopic
+        : this.classifyContentRiskTopic(s.title || "");
+      const heat = typeof s.emotionalIntensity === "number" ? s.emotionalIntensity : 0;
+      const isUrgency = s.biasCategory === "urgency_panic";
+      const isPanicOrCure = highRiskBuckets.has(sTopic) || isUrgency || heat >= 5.0;
+
+      if (isPanicOrCure) {
+        loopCount++;
+        const bucketKey = sTopic !== "general" ? sTopic : "civic_outrage";
+        bucketTallies[bucketKey] = (bucketTallies[bucketKey] || 0) + 1;
+      } else {
+        break;
+      }
+    }
+
+    if (currentTopic !== "general" && (highRiskBuckets.has(currentTopic) || currentIntensity >= 5.0)) {
+      bucketTallies[currentTopic] = (bucketTallies[currentTopic] || 0) + 1;
+    }
+
+    const dominantTopic = Object.entries(bucketTallies).sort((a, b) => b[1] - a[1])[0]?.[0] || currentTopic || "general";
+    const loopTriggered = loopCount >= minLoopCount || (spiral.isSpiral && (spiral.severity === "high" || spiral.dominantBias === "urgency_panic" || highRiskBuckets.has(dominantTopic)));
+
+    if (!loopTriggered) {
+      return {
+        showSafeExit: false,
+        singleItemHealthCheck: currentTopic === "fake_health_cure" && currentIntensity >= 4.0,
+        loopCount,
+        topicBucket: dominantTopic,
+        headline: "",
+        guidance: "",
+        disclaimer: "CogniShield never diagnoses individuals — Safe Exit activates only on repetitive high-panic feed loops.",
+        resources: currentTopic === "fake_health_cure" ? this.getSafeExitResources("fake_health_cure", options).resources : []
+      };
+    }
+
+    const effectiveTopic = dominantTopic === "general" ? "distress_crisis_loop" : dominantTopic;
+    const pack = this.getSafeExitResources(effectiveTopic, options);
+
+    let headline = "3+ high-panic / distress items served in one session";
+    let guidance = "Feeds amplify fear and urgency to bypass deliberate thinking. CogniShield never diagnoses you and blocks nothing — exit the loop via verified public sources or free human support:";
+
+    if (effectiveTopic === "fake_health_cure") {
+      headline = "3+ unverified health-cure claims served in a row";
+      guidance = "Algorithmic miracle-cure loops push false urgency before facts can be checked. CogniShield never gives medical advice — verify with WHO/NHS or use real support if needed:";
+    } else if (effectiveTopic === "exam_panic_rumor") {
+      headline = "3+ campus or exam-panic rumors served in a row";
+      guidance = "Urgent exam and server-breach rumors spread fastest when platforms optimize for alarm. Check your official university notice or pause before forwarding to classmates:";
+    }
+
+    return {
+      showSafeExit: true,
+      singleItemHealthCheck: false,
+      loopCount: Math.max(loopCount, spiral.streakCount || 0),
+      topicBucket: effectiveTopic,
+      regionDetected: pack.regionDetected,
+      headline,
+      guidance,
+      disclaimer: "Stream 1 Cognitive Off-Ramp · Non-diagnostic · Zero browsing data leaves your device.",
+      resources: pack.resources
+    };
+  }
 }
 
 // Export for browser and node environments

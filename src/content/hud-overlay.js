@@ -33,6 +33,10 @@ class HUDOverlayController {
     this.modalEl = null;
     this.currentData = null;
     this.currentSpiral = null;
+    this.currentSafeExit = null;
+    this.userMode = "trainer";
+    this.campusSupportUrl = "";
+    this.lastSafeExitRouteKey = "";
     this.startTime = Date.now();
     this.currentAgency = 0;
     this.hasCelebrated = false;
@@ -132,6 +136,7 @@ class HUDOverlayController {
 
     target.appendChild(this.container);
     this.syncAgencyScore();
+    this._syncSettingsFromStorage();
 
     // Event listeners & Draggable floating trigger
     const triggerBtn = document.getElementById("cognishield-trigger-btn");
@@ -564,6 +569,208 @@ class HUDOverlayController {
     }
   }
 
+  _escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  _syncSettingsFromStorage() {
+    try {
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.get(["userMode", "_cognishield_campus_settings"], (res) => {
+          this.userMode = res.userMode === "zen" ? "zen" : "trainer";
+          const cs = res._cognishield_campus_settings || {};
+          this.campusSupportUrl = typeof cs.campusSupportUrl === "string" ? cs.campusSupportUrl : "";
+        });
+        if (chrome.storage.onChanged) {
+          chrome.storage.onChanged.addListener((changes, area) => {
+            if (area !== "local") return;
+            if (changes.userMode) {
+              this.userMode = changes.userMode.newValue === "zen" ? "zen" : "trainer";
+              if (this.userMode === "zen" && this.pauseInterval) {
+                clearInterval(this.pauseInterval);
+                this.pauseInterval = null;
+                const btnExplore = document.getElementById("btn-socratic-explore");
+                const btnExploreText = document.getElementById("btn-explore-text");
+                const pausePill = document.getElementById("pause-countdown-pill");
+                if (btnExplore) {
+                  btnExplore.disabled = false;
+                  btnExplore.style.opacity = "1";
+                  btnExplore.style.cursor = "pointer";
+                }
+                const count = (this.currentData && Array.isArray(this.currentData.hidden_counter_perspectives))
+                  ? this.currentData.hidden_counter_perspectives.length
+                  : 0;
+                if (btnExploreText) btnExploreText.textContent = `See Other Perspectives (${count}) ➔`;
+                if (pausePill) {
+                  pausePill.textContent = "Zen Mode · Instant";
+                  pausePill.className = "cognishield-pill-green";
+                }
+              }
+            }
+            if (changes._cognishield_campus_settings) {
+              const cs = changes._cognishield_campus_settings.newValue || {};
+              this.campusSupportUrl = typeof cs.campusSupportUrl === "string" ? cs.campusSupportUrl : "";
+            }
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  /**
+   * Builds the non-diagnostic Stream 1 Safe Exit Off-Ramp HTML card
+   */
+  _buildSafeExitHtml(safeExitData) {
+    if (!safeExitData) return "";
+    if (!safeExitData.showSafeExit && !safeExitData.singleItemHealthCheck) return "";
+
+    if (!safeExitData.showSafeExit && safeExitData.singleItemHealthCheck && Array.isArray(safeExitData.resources) && safeExitData.resources.length > 0) {
+      const quickVerifyLinks = safeExitData.resources.slice(0, 2).map(r => `
+        <a href="${this._escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="cognishield-safe-verify-pill" data-resource-id="${this._escapeHtml(r.id || '')}">
+          ${this._escapeHtml(r.label)} ↗
+        </a>
+      `).join("");
+      return `
+        <div class="cognishield-safe-verify-strip">
+          <div class="cognishield-safe-verify-title">Health Claim Check · Verify with Trusted Public Sources</div>
+          <div class="cognishield-safe-verify-links">${quickVerifyLinks}</div>
+        </div>
+      `;
+    }
+
+    const resources = Array.isArray(safeExitData.resources) ? safeExitData.resources : [];
+    const resourceHtml = resources.map(res => {
+      const primaryHref = res.url || res.telUrl || "#";
+      const telBadge = res.telUrl
+        ? `<a href="${this._escapeHtml(res.telUrl)}" class="cognishield-safe-tel-chip" title="Call directly if supported on device">Call ${this._escapeHtml(res.telUrl.replace('tel:', ''))}</a>`
+        : "";
+      return `
+        <div class="cognishield-safe-exit-item kind-${this._escapeHtml(res.kind || 'support')}">
+          <a href="${this._escapeHtml(primaryHref)}" target="_blank" rel="noopener noreferrer" class="cognishield-safe-exit-link" data-resource-id="${this._escapeHtml(res.id || '')}">
+            <span class="safe-link-label">${this._escapeHtml(res.label)}</span>
+            <span class="safe-link-sub">${this._escapeHtml(res.sublabel || '')}</span>
+          </a>
+          <div class="safe-link-actions">
+            ${telBadge}
+            <a href="${this._escapeHtml(primaryHref)}" target="_blank" rel="noopener noreferrer" class="cognishield-safe-open-chip" data-resource-id="${this._escapeHtml(res.id || '')}">Open ↗</a>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="cognishield-safe-exit-card" id="cognishield-safe-exit-card">
+        <div class="cognishield-safe-exit-header">
+          <span class="cognishield-safe-exit-badge">1-CLICK SAFE EXIT · ${safeExitData.loopCount || 3}+ LOOP DETECTED</span>
+          <span class="cognishield-safe-exit-region">${this._escapeHtml(safeExitData.regionDetected || 'Global')}</span>
+        </div>
+        <div class="cognishield-safe-exit-title">${this._escapeHtml(safeExitData.headline)}</div>
+        <div class="cognishield-safe-exit-desc">${this._escapeHtml(safeExitData.guidance)}</div>
+        <div class="cognishield-safe-exit-links">${resourceHtml}</div>
+        <div class="cognishield-safe-exit-footer-actions">
+          <button type="button" class="cognishield-safe-breather-btn" id="btn-safe-exit-breather">
+            Calm Mode + 60s Feed Breather
+          </button>
+        </div>
+        <div class="cognishield-safe-exit-disclaimer">${this._escapeHtml(safeExitData.disclaimer)}</div>
+      </div>
+    `;
+  }
+
+  _bindSafeExitEvents(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll(".cognishield-safe-exit-link, .cognishield-safe-open-chip, .cognishield-safe-tel-chip, .cognishield-safe-verify-pill").forEach(el => {
+      el.addEventListener("click", () => {
+        if (window.CogniShieldStorage && typeof window.CogniShieldStorage.recordPilotEvent === "function") {
+          window.CogniShieldStorage.recordPilotEvent("safeExitsClicked");
+        }
+      });
+    });
+
+    const breatherBtn = rootEl.querySelector("#btn-safe-exit-breather");
+    if (breatherBtn) {
+      breatherBtn.addEventListener("click", () => {
+        if (window.CogniShieldHighlighter && typeof window.CogniShieldHighlighter.setCalmMode === "function") {
+          window.CogniShieldHighlighter.setCalmMode(true);
+        }
+        if (window.CogniShieldStorage && typeof window.CogniShieldStorage.recordPilotEvent === "function") {
+          window.CogniShieldStorage.recordPilotEvent("safeExitsClicked");
+        }
+        if (this.breatherInterval) {
+          clearInterval(this.breatherInterval);
+          this.breatherInterval = null;
+        }
+        let sec = 60;
+        breatherBtn.disabled = true;
+        breatherBtn.textContent = `Calm Breather Active · ${sec}s (No rush)`;
+        this.breatherInterval = setInterval(() => {
+          sec--;
+          if (sec <= 0) {
+            clearInterval(this.breatherInterval);
+            this.breatherInterval = null;
+            breatherBtn.disabled = false;
+            breatherBtn.textContent = "✓ 60s Breather Complete · Calm Mode ON";
+          } else {
+            breatherBtn.textContent = `Calm Breather Active · ${sec}s (No rush)`;
+          }
+        }, 1000);
+      });
+    }
+  }
+
+  updateSafeExitState(safeExitData, routeKey = "") {
+    this.currentSafeExit = safeExitData || null;
+    const slot = document.getElementById("cognishield-safe-exit-slot");
+    if (slot) {
+      slot.innerHTML = this._buildSafeExitHtml(this.currentSafeExit);
+      this._bindSafeExitEvents(slot);
+    }
+    const trigger = document.getElementById("cognishield-trigger-btn");
+    if (trigger) {
+      trigger.classList.toggle("safe-exit-ready", Boolean(safeExitData && safeExitData.showSafeExit));
+    }
+    if (safeExitData && safeExitData.showSafeExit && routeKey && this.lastSafeExitRouteKey !== routeKey) {
+      this.lastSafeExitRouteKey = routeKey;
+      if (window.CogniShieldStorage && typeof window.CogniShieldStorage.recordPilotEvent === "function") {
+        window.CogniShieldStorage.recordPilotEvent("safeExitsShown");
+      }
+    }
+  }
+
+  showForwardGuardToast(intensityScore = 0, topicBucket = "general") {
+    const container = document.getElementById("cognishield-reward-container");
+    if (!container) return;
+    const existing = container.querySelector(".cognishield-forward-toast");
+    if (existing) existing.remove();
+
+    const toast = document.createElement("div");
+    toast.className = "cognishield-agency-toast cognishield-forward-toast";
+    const bucketText = topicBucket === "exam_panic_rumor"
+      ? "Exam-panic framing detected"
+      : (topicBucket === "fake_health_cure" ? "Unverified cure framing detected" : `High urgency (${intensityScore.toFixed(1)}/10)`);
+    toast.innerHTML = `
+      <div class="toast-content">
+        <span class="toast-pts">⏸ Pause Before Forwarding</span>
+        <span class="toast-reason">${this._escapeHtml(bucketText)} — check source first</span>
+      </div>
+      <button type="button" class="cognishield-toast-open-btn">Inspect</button>
+    `;
+    toast.querySelector(".cognishield-toast-open-btn")?.addEventListener("click", () => {
+      this.openModal();
+      toast.remove();
+    });
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add("toast-fade-out");
+      setTimeout(() => toast.remove(), 400);
+    }, 4500);
+  }
+
   /**
    * Loads dialectic dossier into the modal card with dynamic readings & progressive disclosure
    */
@@ -687,6 +894,27 @@ class HUDOverlayController {
     `).join("");
 
     const currentTopicForSearch = data.contextTitle || data.title || "alternative perspective";
+    const hudAnchors = (window.CogniShieldCognitive && typeof window.CogniShieldCognitive.getPublicInterestAnchors === "function")
+      ? window.CogniShieldCognitive.getPublicInterestAnchors(currentTopicForSearch)
+      : [];
+    const hudAnchorsHtml = hudAnchors.length > 0 ? `
+      <div class="cognishield-direct-section" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.07);">
+        <div class="cognishield-section-header">
+          <div class="cognishield-section-title-group">
+            <span class="cognishield-section-icon">${COGNISHIELD_ICONS.check}</span>
+            <span class="cognishield-section-title">Primary Public-Interest Hubs</span>
+          </div>
+          <span class="cognishield-badge-source">Non-Algorithmic</span>
+        </div>
+        <div class="cognishield-hud-anchors-list">
+          ${hudAnchors.map(a => `
+            <a href="${this._escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer" class="cognishield-hud-anchor-link" title="${this._escapeHtml(a.note)}">
+              <strong>${this._escapeHtml(a.org)}</strong>: ${this._escapeHtml(a.name)} ↗
+            </a>
+          `).join("")}
+        </div>
+      </div>
+    ` : "";
     const counterViewsHtml = perspectives.map((cp, idx) => `
       <div class="cognishield-perspective-item">
         <div class="perspective-top-row">
@@ -734,9 +962,10 @@ class HUDOverlayController {
       <!-- Active Topic Bar -->
       <div class="cognishield-topic-banner">
         <span class="cognishield-topic-tag">TOPIC UNDER ANALYSIS</span>
-        <div class="cognishield-topic-title">${data.contextTitle || data.title || "Live Web Analysis"}</div>
+        <div class="cognishield-topic-title">${this._escapeHtml(data.contextTitle || data.title || "Live Web Analysis")}</div>
       </div>
       ${spiralHtml}
+      <div id="cognishield-safe-exit-slot">${this._buildSafeExitHtml(this.currentSafeExit)}</div>
 
       <!-- TAB 1: QUICK CHECK (Direct Text Splash) -->
       <div id="cognishield-tab-quick" class="cognishield-tab-view active">
@@ -886,6 +1115,7 @@ class HUDOverlayController {
             ${counterViewsHtml}
           </div>
         </div>
+        ${hudAnchorsHtml}
 
         <!-- QUICK 30-SECOND CRITICAL THINKING CHALLENGE (Splashed directly) -->
         <div class="cognishield-direct-section" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(0,0,0,0.07);">
@@ -926,46 +1156,65 @@ class HUDOverlayController {
     `;
 
     // Bind Tab Switching & Actions
+    this._bindSafeExitEvents(body);
     const btnExplore = body.querySelector("#btn-socratic-explore");
     const btnExploreText = body.querySelector("#btn-explore-text");
     const pausePill = body.querySelector("#pause-countdown-pill");
 
-    // 12-Second Active Pause Timer (P1 Mechanism)
+    // Adaptive Friction: Reserve 12s lock for Trainer Mode on elevated heat (>= 3.5) or spirals
     if (this.pauseInterval) {
       clearInterval(this.pauseInterval);
       this.pauseInterval = null;
     }
-    let secondsRemaining = 12;
 
-    if (window.CogniShieldStorage && typeof window.CogniShieldStorage.recordPilotEvent === "function") {
-      window.CogniShieldStorage.recordPilotEvent("pausesStarted");
-    }
+    const shouldEnforcePause = (this.userMode !== "zen") && (intensityNum >= 3.5 || Boolean(this.currentSpiral && this.currentSpiral.isSpiral));
 
-    this.pauseInterval = setInterval(() => {
-      secondsRemaining--;
-      if (pausePill) pausePill.textContent = `${secondsRemaining}s Pause`;
-      if (btnExploreText) btnExploreText.textContent = `Pause ${secondsRemaining}s to Reflect...`;
-
-      if (secondsRemaining <= 0) {
-        clearInterval(this.pauseInterval);
-        this.pauseInterval = null;
-        if (btnExplore) {
-          btnExplore.disabled = false;
-          btnExplore.style.opacity = "1";
-          btnExplore.style.cursor = "pointer";
-        }
-        if (btnExploreText) btnExploreText.textContent = `See Other Perspectives (${perspectives.length}) ➔`;
-        if (pausePill) {
-          pausePill.textContent = "✓ 12s Pause Met";
-          pausePill.className = "cognishield-pill-green";
-          pausePill.style.background = "rgba(16, 185, 129, 0.15)";
-          pausePill.style.color = "#047857";
-        }
-        if (window.CogniShieldStorage && typeof window.CogniShieldStorage.recordPilotEvent === "function") {
-          window.CogniShieldStorage.recordPilotEvent("pausesCompleted");
-        }
+    if (!shouldEnforcePause) {
+      if (btnExplore) {
+        btnExplore.disabled = false;
+        btnExplore.style.opacity = "1";
+        btnExplore.style.cursor = "pointer";
       }
-    }, 1000);
+      if (btnExploreText) btnExploreText.textContent = `See Other Perspectives (${perspectives.length}) ➔`;
+      if (pausePill) {
+        pausePill.textContent = this.userMode === "zen" ? "Zen Mode · Instant" : "✓ Calm Tone · Ready";
+        pausePill.className = "cognishield-pill-green";
+        pausePill.style.background = "rgba(16, 185, 129, 0.15)";
+        pausePill.style.color = "#047857";
+      }
+    } else {
+      let secondsRemaining = 12;
+
+      if (window.CogniShieldStorage && typeof window.CogniShieldStorage.recordPilotEvent === "function") {
+        window.CogniShieldStorage.recordPilotEvent("pausesStarted");
+      }
+
+      this.pauseInterval = setInterval(() => {
+        secondsRemaining--;
+        if (pausePill) pausePill.textContent = `${secondsRemaining}s Pause`;
+        if (btnExploreText) btnExploreText.textContent = `Pause ${secondsRemaining}s to Reflect...`;
+
+        if (secondsRemaining <= 0) {
+          clearInterval(this.pauseInterval);
+          this.pauseInterval = null;
+          if (btnExplore) {
+            btnExplore.disabled = false;
+            btnExplore.style.opacity = "1";
+            btnExplore.style.cursor = "pointer";
+          }
+          if (btnExploreText) btnExploreText.textContent = `See Other Perspectives (${perspectives.length}) ➔`;
+          if (pausePill) {
+            pausePill.textContent = "✓ 12s Pause Met";
+            pausePill.className = "cognishield-pill-green";
+            pausePill.style.background = "rgba(16, 185, 129, 0.15)";
+            pausePill.style.color = "#047857";
+          }
+          if (window.CogniShieldStorage && typeof window.CogniShieldStorage.recordPilotEvent === "function") {
+            window.CogniShieldStorage.recordPilotEvent("pausesCompleted");
+          }
+        }
+      }, 1000);
+    }
 
     if (btnExplore) {
       btnExplore.addEventListener("click", () => {
@@ -1102,8 +1351,9 @@ class HUDOverlayController {
       <!-- Active Topic Bar -->
       <div class="cognishield-topic-banner">
         <span class="cognishield-topic-tag">TOPIC UNDER ANALYSIS</span>
-        <div class="cognishield-topic-title">${title || document.title || "Live Web Analysis"}</div>
+        <div class="cognishield-topic-title">${this._escapeHtml(title || document.title || "Live Web Analysis")}</div>
       </div>
+      <div id="cognishield-safe-exit-slot">${this._buildSafeExitHtml(this.currentSafeExit)}</div>
 
       <!-- TAB 1: QUICK CHECK -->
       <div id="cognishield-tab-quick" class="cognishield-tab-view active">
@@ -1160,6 +1410,9 @@ class HUDOverlayController {
         </div>
       </div>
     `;
+
+    // Bind Safe Exit inside waiting view as well
+    this._bindSafeExitEvents(body);
 
     // Re-attach tab switching behaviour for this simplified body
     const tabBtns = document.querySelectorAll(".cognishield-tab-nav-btn");

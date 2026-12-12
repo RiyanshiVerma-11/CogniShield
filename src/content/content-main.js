@@ -12,6 +12,9 @@
   let currentSessionId = null;
   let currentSessionStartTime = Date.now();
   let dwellTrackingInterval = null;
+  let latestIntensityScore = 0;
+  let latestRiskTopic = "general";
+  let lastForwardNudgeAt = 0;
 
   async function initializeCogniShield() {
     // Do not inject floating HUD trigger inside CogniShield's own dashboard or options page
@@ -28,6 +31,22 @@
     if (window.CogniShieldFlipFeed && window.location.hostname.includes("youtube.com")) {
       window.CogniShieldFlipFeed.init();
     }
+
+    // 1c. Bind lightweight Share/Copy Forward-Guard Nudge (Stream 1: pause before forwarding panic claims)
+    document.addEventListener("copy", () => {
+      if (latestIntensityScore >= 5.5 || latestRiskTopic === "exam_panic_rumor" || latestRiskTopic === "fake_health_cure") {
+        const now = Date.now();
+        if (now - lastForwardNudgeAt > 15000) {
+          lastForwardNudgeAt = now;
+          if (window.CogniShieldHUD && typeof window.CogniShieldHUD.showForwardGuardToast === "function") {
+            window.CogniShieldHUD.showForwardGuardToast(latestIntensityScore, latestRiskTopic);
+          }
+          if (window.CogniShieldStorage && typeof window.CogniShieldStorage.recordPilotEvent === "function") {
+            window.CogniShieldStorage.recordPilotEvent("forwardNudgesShown");
+          }
+        }
+      }
+    });
 
     // Trigger initial scan
     triggerDynamicScan("initial-load");
@@ -200,19 +219,28 @@
         biasCategory = matchedDossier.bias_category;
       }
 
-      // 4. Update Ambient Badge (Level 1 Subconscious Glow)
+      const contentRiskTopic = (window.CogniShieldCognitive && typeof window.CogniShieldCognitive.classifyContentRiskTopic === "function")
+        ? window.CogniShieldCognitive.classifyContentRiskTopic(`${effectiveTitle} ${pageText}`)
+        : "general";
+      latestIntensityScore = intensityScore;
+      latestRiskTopic = contentRiskTopic;
+
+      // 4. Update Ambient Badge (Level 1 Subconscious Glow) & Clear Stale Route Loop Banners
       if (window.CogniShieldHUD) {
+        if (typeof window.CogniShieldHUD.updateSpiralAlert === "function") {
+          window.CogniShieldHUD.updateSpiralAlert(null);
+        }
+        if (typeof window.CogniShieldHUD.updateSafeExitState === "function") {
+          window.CogniShieldHUD.updateSafeExitState(null);
+        }
         window.CogniShieldHUD.updateAmbientStatus(intensityScore, highlightStats.highlightedCount);
 
         // 5. Initial Load into HUD via Cache / Synthesizer
-        // Only show real topic-matched dossiers immediately.
-        // If the dossier is the generic dynamic_universal fallback, show a
-        // "waiting for Live AI" state instead — never fake perspectives.
         if (matchedDossier && matchedDossier.id !== "dynamic_universal") {
           window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
-        } else {
-          // Show analysis-in-progress state; Live AI will fill in real data
-          window.CogniShieldHUD.loadWaitingState(effectiveTitle, intensityScore, highlightStats.categoryCounts);
+        } else if (matchedDossier) {
+          // Load local Smart Engine first; upgrade cleanly if Live AI keys are configured
+          window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
         }
 
         // 5b. Update "Flip the Feed" (CogniFlip) for YouTube
@@ -226,24 +254,31 @@
           });
         }
 
-        // 6. Live Multi-Tier AI Analysis (Gemini Flash Primary -> Groq Fallback)
+        // 6. Live Multi-Tier AI Analysis (Gemini Flash Primary -> Groq Fallback; sanitized client-side first)
         if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.sendMessage) {
-          chrome.storage.local.get(["forceDemoMode"], (settings) => {
-            if (settings.forceDemoMode) {
-              console.log("[CogniShield] Demo Safety Net active. Running 100% offline.");
+          chrome.storage.local.get(["forceDemoMode", "geminiApiKey", "groqApiKey"], (settings) => {
+            const hasLiveKey = !!(settings.geminiApiKey || settings.groqApiKey);
+            if (settings.forceDemoMode || !hasLiveKey) {
               if (matchedDossier) {
                 window.CogniShieldHUD.loadDossier(matchedDossier, highlightStats.categoryCounts, { isLiveAi: false, tier: "Smart Local Engine" });
               }
               return;
             }
 
+            if (matchedDossier && matchedDossier.id === "dynamic_universal") {
+              window.CogniShieldHUD.loadWaitingState(effectiveTitle, intensityScore, highlightStats.categoryCounts);
+            }
+
+            const sanitize = (window.CogniShieldStorage && typeof window.CogniShieldStorage.sanitizeTextForInference === "function")
+              ? (t) => window.CogniShieldStorage.sanitizeTextForInference(t)
+              : (t) => t;
+
             chrome.runtime.sendMessage(
               {
                 action: "ANALYZE_LIVE_CONTENT",
                 payload: {
-                  title: effectiveTitle,
-                  textPayload: pageText,
-                  url: window.location.href
+                  title: sanitize(effectiveTitle),
+                  textPayload: sanitize(pageText)
                 }
               },
               (response) => {
@@ -345,6 +380,7 @@
           domain: window.location.hostname,
           detectedLang,
           biasCategory: biasCategory,
+          contentRiskTopic,
           emotionalIntensity: intensityScore,
           scaffoldingTier: dynamicTier,
           dwellSeconds: 1,
@@ -357,16 +393,34 @@
           if (sessId && window.CogniShieldHUD) {
             window.CogniShieldHUD.activeSessionId = sessId;
           }
+          if (contentRiskTopic && contentRiskTopic !== "general" && window.CogniShieldStorage.recordTopicSpike) {
+            await window.CogniShieldStorage.recordTopicSpike(contentRiskTopic);
+          }
           if (window.CogniShieldHUD && typeof window.CogniShieldHUD.syncAgencyScore === "function") {
             await window.CogniShieldHUD.syncAgencyScore();
           }
-          // Upgrade 1: Session-Level Cognitive Spiral Detection across recent pages
+          // Upgrade 1: Session-Level Cognitive Spiral Detection + Stream 1 Safe Exit Off-Ramp
           if (window.CogniShieldStorage.getAllSessions && window.CogniShieldCognitive && window.CogniShieldCognitive.detectCognitiveSpiral && window.CogniShieldHUD) {
             try {
               const allSessions = await window.CogniShieldStorage.getAllSessions();
               const spiral = window.CogniShieldCognitive.detectCognitiveSpiral(allSessions);
               if (typeof window.CogniShieldHUD.updateSpiralAlert === "function") {
                 window.CogniShieldHUD.updateSpiralAlert(spiral);
+              }
+              if (typeof window.CogniShieldCognitive.evaluateSafeExit === "function" && typeof window.CogniShieldHUD.updateSafeExitState === "function") {
+                const safeExit = window.CogniShieldCognitive.evaluateSafeExit(
+                  allSessions,
+                  {
+                    title: effectiveTitle,
+                    textPayload: pageText,
+                    contentRiskTopic,
+                    emotionalIntensity: intensityScore
+                  },
+                  {
+                    campusSupportUrl: window.CogniShieldHUD.campusSupportUrl || ""
+                  }
+                );
+                window.CogniShieldHUD.updateSafeExitState(safeExit, targetUrl);
               }
             } catch (_) {}
           }

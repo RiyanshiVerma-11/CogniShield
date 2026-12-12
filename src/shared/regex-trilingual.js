@@ -17,7 +17,8 @@ const TRILINGUAL_DICTIONARY = {
       false_certainty: [
         /\b(undeniable|indisputable|100%|absolute truth|guaranteed|irrefutable|hoax)\b/gi,
         /\b(they don'?t want you to know|secret exposed|hidden truth|censored truth)\b/gi,
-        /\b(everyone knows|obviously|clearly without doubt|zero debate)\b/gi
+        /\b(everyone knows|obviously|clearly without doubt|zero debate)\b/gi,
+        /\b(miracle cure|secret cure|cure overnight|magic pill|100% natural cure|doctors hate this|big pharma hides|secret detox)\b/gi
       ],
       tribal_polarization: [
         /\b(us vs them|the enemy|wake up sheeple|brainwashed|corrupt elite|passive sheep)\b/gi,
@@ -26,7 +27,8 @@ const TRILINGUAL_DICTIONARY = {
       urgency_panic: [
         /\b(before it'?s deleted|watch this now|urgent alert|widespread panic|panic button)\b/gi,
         /\b(running out of time|collapse imminent|disaster strikes|final warning)\b/gi,
-        /\b(human extinction|kill all humans|wipe us out|catastrophic|terribly dangerous|desperately needs|going rogue|get(ting)? worse)\b/gi
+        /\b(human extinction|kill all humans|wipe us out|catastrophic|terribly dangerous|desperately needs|going rogue|get(ting)? worse)\b/gi,
+        /\b(exams? cancelled|exams? canceled|paper leaked|server breach|forward to every (batch|group|student)|share before removal)\b/gi
       ]
     }
   },
@@ -41,7 +43,8 @@ const TRILINGUAL_DICTIONARY = {
       false_certainty: [
         /\b(unbestreitbar|unwiderlegbar|die ganze wahrheit|was verschwiegen wird)\b/gi,
         /\b(garantiert|100% bewiesen|kein zweifel|geheime fakten)\b/gi,
-        /\b(jeder weiß|offensichtlich|systematische lüge)\b/gi
+        /\b(jeder weiß|offensichtlich|systematische lüge)\b/gi,
+        /\b(wunderheilmittel|geheimrezept|über nacht heilen|pharma-lüge)\b/gi
       ],
       tribal_polarization: [
         /\b(wir gegen die|die eliten|schlafschafe|gehirnwäsche|volksfeinde)\b/gi,
@@ -49,7 +52,8 @@ const TRILINGUAL_DICTIONARY = {
       ],
       urgency_panic: [
         /\b(bevor es gelöscht wird|sofort ansehen|eilmeldung|massenpanik|kollaps droht)\b/gi,
-        /\b(letzte warnung|ausnahmezustand droht|untergang droht)\b/gi
+        /\b(letzte warnung|ausnahmezustand droht|untergang droht)\b/gi,
+        /\b(prüfungen abgesagt|klausur geleakt|sofort weiterleiten)\b/gi
       ]
     }
   },
@@ -64,7 +68,8 @@ const TRILINGUAL_DICTIONARY = {
       false_certainty: [
         /\b(irréfutable|incontestable|vérité cachée|ce qu'?on vous cache)\b/gi,
         /\b(preuve absolue|100% garanti|sans l'?ombre d'?un doute)\b/gi,
-        /\b(tout le monde sait|mensonge d'?état|complot évident)\b/gi
+        /\b(tout le monde sait|mensonge d'?état|complot évident)\b/gi,
+        /\b(remède miracle|guérison instantanée|les médecins vous cachent)\b/gi
       ],
       tribal_polarization: [
         /\b(nous contre eux|élites corrompues|moutons|lavage de cerveau)\b/gi,
@@ -72,7 +77,8 @@ const TRILINGUAL_DICTIONARY = {
       ],
       urgency_panic: [
         /\b(avant censure|avant suppression|urgence absolue|alerte immédiate)\b/gi,
-        /\b(dernière chance|panique générale|effondrement imminent)\b/gi
+        /\b(dernière chance|panique générale|effondrement imminent)\b/gi,
+        /\b(examens annulés|sujet fuité|partagez d'?urgence)\b/gi
       ]
     }
   }

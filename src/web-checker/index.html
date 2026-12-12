@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CogniShield — Zero-Install Forward &amp; Feed Checker</title>
+  <link rel="stylesheet" href="web-checker.css">
+  <link rel="icon" href="../../assets/icons/icon48.png" type="image/png">
+</head>
+<body>
+  <main class="wc-shell">
+    <header class="wc-header">
+      <div class="wc-brand">
+        <span class="wc-shield">🛡️</span>
+        <div>
+          <h1>CogniShield Quick Check</h1>
+          <p>Zero-install cognitive check for WhatsApp forwards, YouTube claims &amp; panic news — 100% on-device.</p>
+        </div>
+      </div>
+      <span class="wc-privacy-pill">0% Cloud Tracking · 0ms Scan</span>
+    </header>
+
+    <section class="wc-card">
+      <div class="wc-presets-row">
+        <span class="wc-presets-label">Try a real campus scenario:</span>
+        <button type="button" class="wc-preset-btn" data-preset="exam">Exam Panic Forward</button>
+        <button type="button" class="wc-preset-btn" data-preset="cure">Fake Miracle Cure</button>
+        <button type="button" class="wc-preset-btn" data-preset="calm">Calm BBC Control</button>
+        <button type="button" class="wc-preset-btn wc-preset-loop" id="btn-sim-loop">Simulate 3-Video Panic Loop</button>
+      </div>
+
+      <label class="wc-label" for="wc-input">Paste any forwarded message, headline, or video title:</label>
+      <textarea id="wc-input" class="wc-textarea" rows="4" placeholder="Example: URGENT: All semester exams cancelled due to server breach — forward to every batch group before it's deleted!"></textarea>
+
+      <div class="wc-actions">
+        <button type="button" class="wc-btn-primary" id="btn-wc-analyze">Check Before Forwarding</button>
+        <button type="button" class="wc-btn-secondary" id="btn-wc-calm">Toggle Calm Rewrite</button>
+        <button type="button" class="wc-btn-ghost" id="btn-wc-clear">Clear Session</button>
+      </div>
+    </section>
+
+    <section id="wc-results" class="wc-results" style="display:none;"></section>
+
+    <footer class="wc-footer">
+      <span>Stream 1: COGNITIVE · Never censors, blocks, or diagnoses · Runs completely in your browser</span>
+    </footer>
+  </main>
+
+  <script src="../shared/regex-trilingual.js"></script>
+  <script src="../shared/offline-cache.js"></script>
+  <script src="../shared/cognitive-engine.js"></script>
+  <script src="../content/heatmap-highlighter.js"></script>
+  <script src="web-checker.js"></script>
+</body>
+</html>

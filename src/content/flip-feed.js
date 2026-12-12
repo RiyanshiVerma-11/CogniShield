@@ -122,17 +122,22 @@ class FlipFeedController {
     if (typeof chrome === "undefined" || !chrome.runtime || !chrome.runtime.sendMessage) return;
 
     this.isLoadingAi = true;
-    chrome.storage.local.get(["forceDemoMode"], (settings) => {
-      if (settings.forceDemoMode) {
+    chrome.storage.local.get(["forceDemoMode", "geminiApiKey", "groqApiKey"], (settings) => {
+      const hasLiveKey = !!(settings.geminiApiKey || settings.groqApiKey);
+      if (settings.forceDemoMode || !hasLiveKey) {
         this.isLoadingAi = false;
         return;
       }
 
+      const sanitize = (window.CogniShieldStorage && typeof window.CogniShieldStorage.sanitizeTextForInference === "function")
+        ? (t) => window.CogniShieldStorage.sanitizeTextForInference(t)
+        : (t) => t;
+
       chrome.runtime.sendMessage({
         action: "FLIP_FEED_ANALYZE",
         payload: {
-          title: this.currentVideoTitle,
-          textPayload: contextText || document.title
+          title: sanitize(this.currentVideoTitle),
+          textPayload: sanitize(contextText || document.title)
         }
       }, (response) => {
         this.isLoadingAi = false;
